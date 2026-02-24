@@ -1,0 +1,64 @@
+# Rust
+target/
+**/*.rs.bk
+Cargo.lock
+
+# Node / Tauri UI
+ui/node_modules/
+ui/dist/
+ui/build/
+ui/.next/
+ui/src-tauri/target/
+ui/src-tauri/WixTools/
+
+# Python ML trainer
+ml-trainer/__pycache__/
+ml-trainer/*.egg-info/
+ml-trainer/.eggs/
+ml-trainer/dist/
+ml-trainer/build/
+ml-trainer/*.pyc
+ml-trainer/.venv/
+ml-trainer/venv/
+ml-trainer/ember2018/        # EMBER dataset is large — download separately
+ml-trainer/ember_dataset_*
+
+# Compiled models (pre-built binaries — distribute via GitHub Releases)
+models/*.onnx
+
+# Secrets / config with keys
+config/agent.toml            # Generated locally — has encryption key
+*.env
+.env.*
+secrets.toml
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+
+# Editor
+.vscode/settings.json
+.idea/
+*.iml
+
+# Build artifacts
+*.exe
+*.msi
+*.dmg
+*.deb
+*.AppImage
+*.zip
+*.tar.gz
+dist/
+out/
+
+# Logs / data
+*.db
+*.log
+quarantine/
+
+# YARA compiled
+*.yas

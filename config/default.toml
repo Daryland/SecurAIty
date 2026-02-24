@@ -1,0 +1,74 @@
+# SecurAIty Agent — Default Configuration
+# Edit this file to customize behavior.
+# Restart the service after changes: systemctl restart securaixty
+
+[agent]
+tier = "Free"               # Free | Pro | Enterprise
+alert_threshold = 0.65      # 0.0-1.0: score that triggers alert
+auto_block_threshold = 0.85 # 0.0-1.0: score that triggers auto-kill+block
+encryption_key = ""         # Auto-generated on first run (32-byte hex)
+event_rate_limit = 5000     # Max events/second (rate limit to <5% CPU)
+
+[monitoring]
+processes = true
+network = true
+files = true
+registry = true             # Windows only
+
+[notifications]
+min_score = 0.65           # Minimum score to notify (avoid spam)
+
+# Slack webhook (optional)
+# slack_webhook = "https://hooks.slack.com/services/XXXX/YYYY/ZZZZ"
+
+# Discord webhook (optional)
+# discord_webhook = "https://discord.com/api/webhooks/XXXX/YYYY"
+
+# Email (optional)
+# [notifications.email]
+# smtp_host = "smtp.gmail.com"
+# smtp_port = 587
+# username = "alerts@yourdomain.com"
+# password = "your-app-password"
+# from = "SecurAIty <alerts@yourdomain.com>"
+# to = ["admin@yourdomain.com"]
+# use_tls = true
+
+# ── Pro Features ──────────────────────────────────────────────────────────────
+# cloud_ml_endpoint = "https://api.securaixty.io/v1/ml"
+# api_key = "sk-xxxxxx"
+
+# ── Enterprise Features ───────────────────────────────────────────────────────
+# [siem]
+# siem_type = "splunk"        # splunk | elastic | sentinel | qradar | syslog_tcp | json_http
+# endpoint = "https://splunk.company.com:8088/services/collector/event"
+# token = "Splunk XXXX"
+# batch_size = 100
+
+# ── Allowlists ────────────────────────────────────────────────────────────────
+[allowlist]
+processes = [
+    "securaixty-agent",
+    "securaixty.exe",
+    "MsMpEng.exe",      # Windows Defender
+    "CylanceSvc",       # Cylance AV
+    "falcon-sensor",    # CrowdStrike
+    "SentinelAgent",    # SentinelOne
+]
+
+paths = [
+    # Add directories to exclude from monitoring
+    # "/opt/legitimate-software/",
+]
+
+network = [
+    "update.securaixty.io",
+    "ocsp.apple.com",       # macOS cert validation
+    "clients2.google.com",  # Chrome updates
+]
+
+# ── Resource Limits ───────────────────────────────────────────────────────────
+[limits]
+max_scan_ram_mb = 100       # Stop scan if RAM exceeds this
+max_cpu_percent = 10        # Throttle if CPU exceeds this during scan
+retention_days = 90         # Keep events for 90 days

@@ -1,0 +1,24 @@
+# SecurAIty ML Training Dependencies
+# Python 3.9+
+
+# Core ML
+lightgbm>=4.0.0
+xgboost>=2.0.0
+scikit-learn>=1.3.0
+numpy>=1.24.0
+
+# EMBER feature extraction
+ember>=0.1.0   # pip install git+https://github.com/elastic/ember.git
+
+# ONNX export
+onnx>=1.14.0
+onnxruntime>=1.16.0
+skl2onnx>=1.15.0
+onnxmltools>=1.11.0
+
+# Data
+pandas>=2.0.0
+
+# Optional: visualization
+matplotlib>=3.7.0
+seaborn>=0.12.0

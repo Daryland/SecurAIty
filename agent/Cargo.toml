@@ -1,0 +1,78 @@
+[package]
+name = "securaixty-agent"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "SecurAIty core monitoring daemon"
+build = "build.rs"
+
+[dependencies]
+tokio = { workspace = true }
+tokio-stream = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+rusqlite = { workspace = true }
+aes-gcm = { workspace = true }
+sha2 = { workspace = true }
+rand = { workspace = true }
+reqwest = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+yara = { workspace = true }
+ort = { workspace = true }
+ndarray = { workspace = true }
+config = { workspace = true }
+chrono = { workspace = true }
+
+# Email notifications
+lettre = { version = "0.11", features = ["tokio1-native-tls", "smtp-transport", "builder"] }
+
+# System info
+sysinfo = "0.30"
+
+# Process listing + management
+nix = { version = "0.27", features = ["process", "signal", "fs"], optional = true }
+
+# Hash computation
+md5 = "0.7"
+
+# Channels / event bus
+crossbeam-channel = "0.5"
+
+# Feature flags
+[features]
+default = ["free"]
+free = []
+pro = ["free"]
+enterprise = ["pro"]
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { version = "0.52", features = [
+    "Win32_System_EventLog",
+    "Win32_System_Diagnostics_Etw",
+    "Win32_System_Threading",
+    "Win32_Security",
+    "Win32_Foundation",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_System_Registry",
+    "Win32_System_Wmi",
+    "Win32_Storage_FileSystem",
+] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+aya = { version = "0.12", features = ["async_tokio"] }
+aya-log = "0.2"
+libc = "0.2"
+nix = { workspace = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+endpoint-security = "0.2"
+libc = "0.2"
+nix = { workspace = true }
+
+[build-dependencies]
+# Embed YARA rules and models at compile time
