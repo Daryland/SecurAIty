@@ -108,7 +108,7 @@ async fn block_pf(dest: &str) -> Result<()> {
 
     // Append to SecurAIty anchor in /etc/pf.conf
     let rule = format!("block out quick from any to {ip}\n");
-    let anchor_file = "/etc/pf.anchors/securaixty";
+    let anchor_file = "/etc/pf.anchors/securaity";
     std::fs::OpenOptions::new()
         .create(true)
         .append(true)

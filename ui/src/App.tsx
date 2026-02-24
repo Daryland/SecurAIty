@@ -59,7 +59,7 @@ export default function App() {
     connectAgent();
 
     // Listen for real-time alerts pushed from agent
-    const unlisten = listen<Alert>('securaixty://alert', (event) => {
+    const unlisten = listen<Alert>('securaity://alert', (event) => {
       setAlerts(prev => [event.payload, ...prev].slice(0, 500));
     });
 

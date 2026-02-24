@@ -33,7 +33,7 @@ impl MlEngine {
     pub fn load(model_path: &Path) -> Result<Self> {
         // Initialize ONNX Runtime environment
         let env = ort::Environment::builder()
-            .with_name("securaixty")
+            .with_name("securaity")
             .with_log_level(ort::LoggingLevel::Warning)
             .build()?
             .into_arc();

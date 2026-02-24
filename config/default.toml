@@ -1,6 +1,6 @@
 # SecurAIty Agent — Default Configuration
 # Edit this file to customize behavior.
-# Restart the service after changes: systemctl restart securaixty
+# Restart the service after changes: systemctl restart securaity
 
 [agent]
 tier = "Free"               # Free | Pro | Enterprise
@@ -35,7 +35,7 @@ min_score = 0.65           # Minimum score to notify (avoid spam)
 # use_tls = true
 
 # ── Pro Features ──────────────────────────────────────────────────────────────
-# cloud_ml_endpoint = "https://api.securaixty.io/v1/ml"
+# cloud_ml_endpoint = "https://api.securaity.io/v1/ml"
 # api_key = "sk-xxxxxx"
 
 # ── Enterprise Features ───────────────────────────────────────────────────────
@@ -48,8 +48,8 @@ min_score = 0.65           # Minimum score to notify (avoid spam)
 # ── Allowlists ────────────────────────────────────────────────────────────────
 [allowlist]
 processes = [
-    "securaixty-agent",
-    "securaixty.exe",
+    "securaity-agent",
+    "securaity.exe",
     "MsMpEng.exe",      # Windows Defender
     "CylanceSvc",       # Cylance AV
     "falcon-sensor",    # CrowdStrike
@@ -62,7 +62,7 @@ paths = [
 ]
 
 network = [
-    "update.securaixty.io",
+    "update.securaity.io",
     "ocsp.apple.com",       # macOS cert validation
     "clients2.google.com",  # Chrome updates
 ]

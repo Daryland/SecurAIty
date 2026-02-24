@@ -27,10 +27,10 @@ pub async fn serve(tx: Sender<ThreatEvent>) -> Result<()> {
 
     // Named pipe (Windows) / Unix socket (Linux/macOS)
     #[cfg(target_os = "windows")]
-    let socket_path = r"\\.\pipe\securaixty-agent";
+    let socket_path = r"\\.\pipe\securaity-agent";
 
     #[cfg(unix)]
-    let socket_path = "/tmp/securaixty-agent.sock";
+    let socket_path = "/tmp/securaity-agent.sock";
 
     // Real implementation: tokio::net::UnixListener / Windows named pipe server
     // Accept connections, read JSON-RPC request, dispatch to handler, write response.

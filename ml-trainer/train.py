@@ -305,7 +305,7 @@ def main():
     print("\nNext steps:")
     print("  1. Copy models to rules/ directory")
     print("  2. Rebuild agent: cargo build --release")
-    print("  3. Test with: securaixty-agent --scan-file <test.exe>")
+    print("  3. Test with: securaity-agent --scan-file <test.exe>")
 
 
 if __name__ == '__main__':

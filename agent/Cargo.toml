@@ -1,5 +1,5 @@
 [package]
-name = "securaixty-agent"
+name = "securaity-agent"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true

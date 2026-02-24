@@ -169,7 +169,7 @@ async fn rollback_btrfs() -> Result<()> {
 #[cfg(target_os = "linux")]
 async fn rollback_lvm() -> Result<()> {
     // Create point-in-time snapshot if not already available
-    // lvcreate --snapshot --name securaixty_snap -L 1G /dev/vg0/lv_root
+    // lvcreate --snapshot --name securaity_snap -L 1G /dev/vg0/lv_root
     info!("LVM rollback: snapshot mounting for file restoration");
     Ok(())
 }

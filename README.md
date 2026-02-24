@@ -89,7 +89,7 @@
 ## Folder Structure
 
 ```
-securaixty/
+securaity/
 ├── Cargo.toml                    # Rust workspace
 ├── agent/                        # Core monitoring daemon (Rust)
 │   ├── Cargo.toml
@@ -170,18 +170,18 @@ securaixty/
 
 **Linux/macOS:**
 ```bash
-curl -fsSL https://securaixty.io/install.sh | bash
+curl -fsSL https://securaity.io/install.sh | bash
 ```
 
 **Windows (PowerShell as Admin):**
 ```powershell
-irm https://securaixty.io/install.ps1 | iex
+irm https://securaity.io/install.ps1 | iex
 ```
 
 **Manual build:**
 ```bash
-git clone https://github.com/securaixty/securaixty
-cd securaixty
+git clone https://github.com/securaity/securaity
+cd securaity
 cargo build --release --workspace
 cd ui && npm install && npm run tauri build
 ```

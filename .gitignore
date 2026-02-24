@@ -55,6 +55,9 @@ desktop.ini
 dist/
 out/
 
+# Claude Code local settings
+.claude/
+
 # Logs / data
 *.db
 *.log

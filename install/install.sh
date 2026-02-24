@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 # SecurAIty — Linux/macOS One-Click Installer
-# Usage: curl -fsSL https://securaixty.io/install.sh | bash
+# Usage: curl -fsSL https://securaity.io/install.sh | bash
 # MIT License
 
 set -euo pipefail
 
 # ─── Configuration ────────────────────────────────────────────────────────────
-REPO="securaixty/securaixty"
-VERSION="${SECURAIXTY_VERSION:-latest}"
+REPO="securaity/securaity"
+VERSION="${SECURAITY_VERSION:-latest}"
 INSTALL_DIR="/usr/local/bin"
-DATA_DIR="/var/lib/securaixty"
-CONFIG_DIR="/etc/securaixty"
-RULES_DIR="/usr/share/securaixty/rules"
-MODELS_DIR="/usr/share/securaixty/models"
-SERVICE_USER="securaixty"
-LOG_FILE="/var/log/securaixty-install.log"
+DATA_DIR="/var/lib/securaity"
+CONFIG_DIR="/etc/securaity"
+RULES_DIR="/usr/share/securaity/rules"
+MODELS_DIR="/usr/share/securaity/models"
+SERVICE_USER="securaity"
+LOG_FILE="/var/log/securaity-install.log"
 
 # Colors
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'
@@ -95,7 +95,7 @@ if [[ "$VERSION" == "latest" ]]; then
     log "Latest version: $VERSION"
 fi
 
-TARBALL="securaixty-${VERSION}-${PLATFORM}-${ARCH_SUFFIX}.tar.gz"
+TARBALL="securaity-${VERSION}-${PLATFORM}-${ARCH_SUFFIX}.tar.gz"
 DOWNLOAD_URL="${DOWNLOAD_BASE}/download/${VERSION}/${TARBALL}"
 CHECKSUM_URL="${DOWNLOAD_BASE}/download/${VERSION}/checksums.txt"
 
@@ -135,7 +135,7 @@ install -d -m 755 "$CONFIG_DIR"
 install -d -m 755 "$RULES_DIR"
 install -d -m 755 "$MODELS_DIR"
 install -d -m 700 "${DATA_DIR}/quarantine"
-install -d -m 755 /var/log/securaixty
+install -d -m 755 /var/log/securaity
 
 success "Directories created"
 
@@ -147,9 +147,9 @@ if ! id "$SERVICE_USER" &>/dev/null; then
 fi
 
 # Install binaries
-DIST_DIR="${TMP_DIR}/securaixty-${VERSION}"
-install -m 755 "${DIST_DIR}/bin/securaixty-agent" "${INSTALL_DIR}/securaixty-agent"
-install -m 755 "${DIST_DIR}/bin/securaixty"       "${INSTALL_DIR}/securaixty" 2>/dev/null || true
+DIST_DIR="${TMP_DIR}/securaity-${VERSION}"
+install -m 755 "${DIST_DIR}/bin/securaity-agent" "${INSTALL_DIR}/securaity-agent"
+install -m 755 "${DIST_DIR}/bin/securaity"       "${INSTALL_DIR}/securaity" 2>/dev/null || true
 
 success "Binaries installed to $INSTALL_DIR"
 
@@ -186,17 +186,17 @@ fi
 
 install_systemd_service() {
     log "Installing systemd service..."
-    cat > /etc/systemd/system/securaixty.service << 'UNIT'
+    cat > /etc/systemd/system/securaity.service << 'UNIT'
 [Unit]
 Description=SecurAIty EDR Agent
-Documentation=https://github.com/securaixty/securaixty
+Documentation=https://github.com/securaity/securaity
 After=network.target syslog.target
 Wants=network.target
 
 [Service]
 Type=simple
 User=root
-ExecStart=/usr/local/bin/securaixty-agent
+ExecStart=/usr/local/bin/securaity-agent
 Restart=on-failure
 RestartSec=5s
 LimitNOFILE=65536
@@ -213,45 +213,45 @@ WantedBy=multi-user.target
 UNIT
 
     systemctl daemon-reload
-    systemctl enable securaixty
-    systemctl start securaixty
+    systemctl enable securaity
+    systemctl start securaity
 
-    if systemctl is-active --quiet securaixty; then
+    if systemctl is-active --quiet securaity; then
         success "SecurAIty service started"
     else
-        warn "Service may have failed to start — check: journalctl -u securaixty -n 50"
+        warn "Service may have failed to start — check: journalctl -u securaity -n 50"
     fi
 }
 
 install_launchd_service() {
     log "Installing launchd service (macOS)..."
-    cat > /Library/LaunchDaemons/io.securaixty.agent.plist << 'PLIST'
+    cat > /Library/LaunchDaemons/io.securaity.agent.plist << 'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
     "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>io.securaixty.agent</string>
+    <string>io.securaity.agent</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/usr/local/bin/securaixty-agent</string>
+        <string>/usr/local/bin/securaity-agent</string>
     </array>
     <key>RunAtLoad</key>
     <true/>
     <key>KeepAlive</key>
     <true/>
     <key>StandardErrorPath</key>
-    <string>/var/log/securaixty/agent.log</string>
+    <string>/var/log/securaity/agent.log</string>
     <key>StandardOutPath</key>
-    <string>/var/log/securaixty/agent.log</string>
+    <string>/var/log/securaity/agent.log</string>
     <key>UserName</key>
     <string>root</string>
 </dict>
 </plist>
 PLIST
 
-    launchctl load /Library/LaunchDaemons/io.securaixty.agent.plist
+    launchctl load /Library/LaunchDaemons/io.securaity.agent.plist
     success "LaunchDaemon installed and started"
 }
 
@@ -263,15 +263,15 @@ if [[ "$PLATFORM" == "macos" ]]; then
         success "SecurAIty.app installed to /Applications"
     fi
 elif [[ "$PLATFORM" == "linux" ]]; then
-    if [[ -f "${DIST_DIR}/securaixty.AppImage" ]]; then
-        install -m 755 "${DIST_DIR}/securaixty.AppImage" "${INSTALL_DIR}/securaixty-ui"
+    if [[ -f "${DIST_DIR}/securaity.AppImage" ]]; then
+        install -m 755 "${DIST_DIR}/securaity.AppImage" "${INSTALL_DIR}/securaity-ui"
         # Desktop entry
-        cat > /usr/share/applications/securaixty.desktop << 'DESKTOP'
+        cat > /usr/share/applications/securaity.desktop << 'DESKTOP'
 [Desktop Entry]
 Name=SecurAIty
 Comment=AI-Powered Endpoint Detection & Response
-Exec=/usr/local/bin/securaixty-ui
-Icon=securaixty
+Exec=/usr/local/bin/securaity-ui
+Icon=securaity
 Terminal=false
 Type=Application
 Categories=System;Security;
@@ -286,13 +286,13 @@ echo -e "${GREEN}${BOLD}╔═════════════════�
 echo "║     SecurAIty installed successfully!        ║"
 echo "╚══════════════════════════════════════════════╝${NC}"
 echo ""
-echo "  Agent status:    systemctl status securaixty"
-echo "  View logs:       journalctl -fu securaixty"
+echo "  Agent status:    systemctl status securaity"
+echo "  View logs:       journalctl -fu securaity"
 echo "  Config file:     ${CONFIG_DIR}/agent.toml"
 echo "  Quarantine:      ${DATA_DIR}/quarantine/"
 echo "  Event database:  ${DATA_DIR}/events.db"
 echo ""
-echo "  Launch UI:       securaixty-ui (or find in applications)"
+echo "  Launch UI:       securaity-ui (or find in applications)"
 echo ""
 echo -e "${YELLOW}  Configure Slack/Discord webhooks in:${NC}"
 echo "  ${CONFIG_DIR}/agent.toml → [notifications]"

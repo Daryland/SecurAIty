@@ -47,7 +47,7 @@ pub async fn start(tx: Sender<ThreatEvent>, cfg: AgentConfig) -> Result<()> {
 async fn start_ebpf_monitors(tx: Sender<ThreatEvent>, cfg: AgentConfig) -> Result<()> {
     // Real implementation uses aya crate:
     //
-    // let mut bpf = Bpf::load(include_bytes_aligned!("../../ebpf/target/bpfel-unknown-none/securaixty.bpf.o"))?;
+    // let mut bpf = Bpf::load(include_bytes_aligned!("../../ebpf/target/bpfel-unknown-none/securaity.bpf.o"))?;
     // BpfLogger::init(&mut bpf)?;
     //
     // let program: &mut KProbe = bpf.program_mut("trace_execve").unwrap().try_into()?;

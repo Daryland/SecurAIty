@@ -275,10 +275,10 @@ impl Notifier {
         // Example Splunk HEC:
         // POST https://splunk:8088/services/collector/event
         // Authorization: Splunk <token>
-        // {"event": <payload>, "sourcetype": "securaixty:alert", "index": "security"}
+        // {"event": <payload>, "sourcetype": "securaity:alert", "index": "security"}
 
         // Example Elastic SIEM:
-        // POST https://elastic:9200/securaixty-alerts/_doc
+        // POST https://elastic:9200/securaity-alerts/_doc
         // Authorization: ApiKey <key>
         // <payload>
 

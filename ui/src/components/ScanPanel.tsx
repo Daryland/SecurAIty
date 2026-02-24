@@ -26,7 +26,7 @@ export default function ScanPanel() {
     setProgress(null);
 
     // Listen for progress events
-    const unlisten = await listen<ScanProgress>('securaixty://scan-progress', (event) => {
+    const unlisten = await listen<ScanProgress>('securaity://scan-progress', (event) => {
       setProgress(event.payload);
     });
 

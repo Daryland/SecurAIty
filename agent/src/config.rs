@@ -185,7 +185,7 @@ impl AgentConfig {
         }
         #[cfg(target_os = "linux")]
         {
-            PathBuf::from("/etc/securaixty/agent.toml")
+            PathBuf::from("/etc/securaity/agent.toml")
         }
     }
 }
@@ -212,12 +212,12 @@ impl Default for AgentConfig {
             api_key: None,
             process_allowlist: vec![
                 "antivirus.exe".into(),
-                "securaixty-agent".into(),
+                "securaity-agent".into(),
             ],
             path_allowlist: vec![],
             network_allowlist: vec![
-                "securaixty.io".into(),
-                "update.securaixty.io".into(),
+                "securaity.io".into(),
+                "update.securaity.io".into(),
             ],
         }
     }
@@ -236,7 +236,7 @@ fn default_db_path() -> PathBuf {
     return PathBuf::from(std::env::var("PROGRAMDATA").unwrap_or_default())
         .join("SecurAIty").join("events.db");
     #[cfg(not(target_os = "windows"))]
-    return PathBuf::from("/var/lib/securaixty/events.db");
+    return PathBuf::from("/var/lib/securaity/events.db");
 }
 
 fn default_rules_path() -> PathBuf {
@@ -244,7 +244,7 @@ fn default_rules_path() -> PathBuf {
     return PathBuf::from(std::env::var("PROGRAMFILES").unwrap_or_default())
         .join("SecurAIty").join("rules");
     #[cfg(not(target_os = "windows"))]
-    return PathBuf::from("/usr/share/securaixty/rules");
+    return PathBuf::from("/usr/share/securaity/rules");
 }
 
 fn default_model_path() -> PathBuf {
@@ -252,7 +252,7 @@ fn default_model_path() -> PathBuf {
     return PathBuf::from(std::env::var("PROGRAMFILES").unwrap_or_default())
         .join("SecurAIty").join("models").join("classifier_v1.onnx");
     #[cfg(not(target_os = "windows"))]
-    return PathBuf::from("/usr/share/securaixty/models/classifier_v1.onnx");
+    return PathBuf::from("/usr/share/securaity/models/classifier_v1.onnx");
 }
 
 fn default_quarantine_path() -> PathBuf {
@@ -260,7 +260,7 @@ fn default_quarantine_path() -> PathBuf {
     return PathBuf::from(std::env::var("PROGRAMDATA").unwrap_or_default())
         .join("SecurAIty").join("quarantine");
     #[cfg(not(target_os = "windows"))]
-    return PathBuf::from("/var/lib/securaixty/quarantine");
+    return PathBuf::from("/var/lib/securaity/quarantine");
 }
 
 fn base64_encode(bytes: &[u8]) -> String {

@@ -31,7 +31,7 @@ const EVENT_BUS_CAPACITY: usize = 10_000;
 async fn main() -> Result<()> {
     // ── Logging ──────────────────────────────────────────────────────────────
     tracing_subscriber::fmt()
-        .with_env_filter(EnvFilter::from_default_env().add_directive("securaixty=info".parse()?))
+        .with_env_filter(EnvFilter::from_default_env().add_directive("securaity=info".parse()?))
         .with_target(false)
         .compact()
         .init();

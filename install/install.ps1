@@ -5,7 +5,7 @@
 .DESCRIPTION
     Installs SecurAIty EDR agent + UI as a Windows Service.
     Run as Administrator:
-      irm https://securaixty.io/install.ps1 | iex
+      irm https://securaity.io/install.ps1 | iex
     MIT License
 #>
 
@@ -84,7 +84,7 @@ Ok "Architecture: $arch"
 if ($Version -eq "latest") {
     Log "Fetching latest release version..."
     try {
-        $releaseInfo = Invoke-RestMethod -Uri "https://api.github.com/repos/securaixty/securaixty/releases/latest" -UseBasicParsing
+        $releaseInfo = Invoke-RestMethod -Uri "https://api.github.com/repos/securaity/securaity/releases/latest" -UseBasicParsing
         $Version = $releaseInfo.tag_name
         Ok "Latest version: $Version"
     } catch {
@@ -94,12 +94,12 @@ if ($Version -eq "latest") {
 }
 
 # ─── Download ─────────────────────────────────────────────────────────────────
-$baseUrl = "https://github.com/securaixty/securaixty/releases/download/$Version"
-$filename = "securaixty-${Version}-windows-${arch}.zip"
+$baseUrl = "https://github.com/securaity/securaity/releases/download/$Version"
+$filename = "securaity-${Version}-windows-${arch}.zip"
 $downloadUrl = "$baseUrl/$filename"
 $checksumUrl = "$baseUrl/checksums.txt"
 
-$tmpDir = Join-Path $env:TEMP "securaixty-install-$(Get-Random)"
+$tmpDir = Join-Path $env:TEMP "securaity-install-$(Get-Random)"
 New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null
 
 Log "Downloading SecurAIty $Version..."
@@ -145,8 +145,8 @@ Log "Installing to: $InstallDir"
 Ok "Directories created"
 
 # Copy binaries
-Copy-Item "$($distDir.FullName)\bin\securaixty-agent.exe" "$InstallDir\" -Force
-Copy-Item "$($distDir.FullName)\bin\securaixty.exe" "$InstallDir\" -Force -ErrorAction SilentlyContinue
+Copy-Item "$($distDir.FullName)\bin\securaity-agent.exe" "$InstallDir\" -Force
+Copy-Item "$($distDir.FullName)\bin\securaity.exe" "$InstallDir\" -Force -ErrorAction SilentlyContinue
 Ok "Binaries installed"
 
 # Copy rules + models
@@ -168,7 +168,7 @@ if (-not (Test-Path $configPath)) {
 
 # ─── Windows Firewall: Allow Agent ───────────────────────────────────────────
 Log "Configuring Windows Firewall..."
-$agentPath = "$InstallDir\securaixty-agent.exe"
+$agentPath = "$InstallDir\securaity-agent.exe"
 
 # Remove old rules if they exist
 netsh advfirewall firewall delete rule name="SecurAIty Agent" 2>$null
@@ -178,7 +178,7 @@ netsh advfirewall firewall add rule `
     name="SecurAIty Agent - Updates" `
     dir=out action=allow `
     program="$agentPath" `
-    remoteip="update.securaixty.io" | Out-Null
+    remoteip="update.securaity.io" | Out-Null
 
 Ok "Firewall configured"
 
@@ -187,7 +187,7 @@ Log "Installing Windows Service..."
 
 $serviceName = "SecurAItyAgent"
 $serviceDisplay = "SecurAIty EDR Agent"
-$serviceDesc = "AI-powered endpoint detection and response — securaixty.io"
+$serviceDesc = "AI-powered endpoint detection and response — securaity.io"
 
 # Remove existing service
 if (Get-Service -Name $serviceName -ErrorAction SilentlyContinue) {
