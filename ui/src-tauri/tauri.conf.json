@@ -46,10 +46,6 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "resources": [
-      "../rules/**/*",
-      "../config/default.toml"
-    ],
     "windows": {
       "wix": {
         "language": "en-US"
