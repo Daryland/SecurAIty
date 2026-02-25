@@ -1,0 +1,235 @@
+name: Release
+
+# Triggers on version tags: git tag v0.1.0 && git push --tags
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag (e.g. v0.1.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  # ─── Build the Tauri app for each platform ──────────────────────────────────
+  build-tauri:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact-suffix: windows-x86_64
+            artifact-ext: ".exe"
+
+          - platform: macos-latest
+            target: x86_64-apple-darwin
+            artifact-suffix: macos-x86_64
+            artifact-ext: ".dmg"
+
+          - platform: macos-latest
+            target: aarch64-apple-darwin
+            artifact-suffix: macos-aarch64
+            artifact-ext: ".dmg"
+
+          - platform: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            artifact-suffix: linux-x86_64
+            artifact-ext: ".deb"
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      # ── Checkout ─────────────────────────────────────────────────────────────
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ── Rust toolchain ────────────────────────────────────────────────────────
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            ui/src-tauri -> ui/src-tauri/target
+
+      # ── Linux system dependencies ─────────────────────────────────────────────
+      - name: Install Linux dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgtk-3-dev \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libssl-dev \
+            pkg-config \
+            libyara-dev
+
+      # ── macOS dependencies ────────────────────────────────────────────────────
+      - name: Install macOS dependencies
+        if: startsWith(matrix.platform, 'macos')
+        run: |
+          brew install yara || true
+
+      # ── Windows dependencies ──────────────────────────────────────────────────
+      - name: Install Windows dependencies
+        if: matrix.platform == 'windows-latest'
+        run: |
+          # Chocolatey installs for YARA
+          choco install yara -y || true
+
+      # ── Node.js ───────────────────────────────────────────────────────────────
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: ui
+
+      # ── Build Tauri app ───────────────────────────────────────────────────────
+      - name: Build Tauri (release)
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Code signing (add these secrets to your repo for signed builds)
+          # TAURI_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
+          # TAURI_KEY_PASSWORD: ${{ secrets.TAURI_KEY_PASSWORD }}
+          # Windows code signing (optional)
+          # WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          # WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          # macOS signing (optional)
+          # APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          # APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          # APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          # APPLE_ID: ${{ secrets.APPLE_ID }}
+          # APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          # APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        with:
+          projectPath: ui
+          tagName: ${{ github.ref_name }}
+          releaseName: "SecurAIty ${{ github.ref_name }}"
+          releaseBody: |
+            ## SecurAIty ${{ github.ref_name }}
+
+            ### Downloads
+            | Platform | File | Notes |
+            |----------|------|-------|
+            | Windows 10/11 (x64) | `SecurAIty_*_x64-setup.exe` | Recommended — NSIS installer |
+            | Windows 10/11 (x64) | `SecurAIty_*_x64_en-US.msi` | MSI for enterprise deployment |
+            | macOS 12+ (Intel) | `SecurAIty_*_x64.dmg` | Drag to Applications |
+            | macOS 12+ (Apple Silicon) | `SecurAIty_*_aarch64.dmg` | Drag to Applications |
+            | Ubuntu/Debian (x64) | `securaity_*_amd64.deb` | `sudo dpkg -i` |
+            | Linux (x64) | `securaity_*_amd64.AppImage` | Portable — no install needed |
+
+            ### What's included
+            - SecurAIty dashboard (Tauri + React)
+            - Core detection engine (ML + YARA + heuristics)
+            - Bundled YARA rules (Pegasus, ransomware, rootkits, backdoors)
+            - Auto-updater
+
+            ### Install
+            **Windows:** Double-click the `.exe` installer. Run as Administrator when prompted.
+            **macOS:** Open the `.dmg`, drag SecurAIty to Applications.
+            **Linux (deb):** `sudo dpkg -i securaity_*.deb && systemctl start securaity`
+            **Linux (AppImage):** `chmod +x securaity_*.AppImage && ./securaity_*.AppImage`
+
+            ### Notes
+            - MIT License — free for personal use
+            - No telemetry in free tier
+            - [Documentation](https://github.com/Daryland/SecurAIty/blob/master/README.md)
+          releaseDraft: false
+          prerelease: ${{ contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') }}
+          tauriScript: npm run tauri
+          args: --target ${{ matrix.target }}
+
+  # ─── Build just the agent binary (for sidecar bundling) ─────────────────────
+  build-agent:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            binary: securaity-agent.exe
+
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            binary: securaity-agent
+
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            binary: securaity-agent
+
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            binary: securaity-agent
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install Linux system deps
+        if: matrix.os == 'ubuntu-22.04'
+        run: sudo apt-get install -y libyara-dev libssl-dev pkg-config
+
+      - name: Build agent
+        run: cargo build --release --package securaity-agent --target ${{ matrix.target }}
+
+      - name: Upload agent binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-${{ matrix.target }}
+          path: target/${{ matrix.target }}/release/${{ matrix.binary }}
+          retention-days: 1
+
+  # ─── CI check on every PR/push to master ─────────────────────────────────────
+  ci:
+    name: CI Check
+    runs-on: ubuntu-22.04
+    if: "!startsWith(github.ref, 'refs/tags/')"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install system deps
+        run: sudo apt-get install -y libyara-dev libssl-dev pkg-config
+
+      - name: Format check
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
+
+      - name: Check (no build)
+        run: cargo check --workspace

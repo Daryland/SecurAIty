@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    @apply bg-gray-950 text-gray-100 font-mono;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { @apply bg-gray-900; }
+  ::-webkit-scrollbar-thumb { @apply bg-gray-600 rounded; }
+  ::-webkit-scrollbar-thumb:hover { @apply bg-gray-500; }
+
+  /* Allow text selection in data fields */
+  .selectable { user-select: text; -webkit-user-select: text; }
+}
+
+@layer utilities {
+  .bg-gray-750 { background-color: #2d3748; }
+  .bg-gray-850 { background-color: #1a202c; }
+  .bg-gray-950 { background-color: #0d1117; }
+}

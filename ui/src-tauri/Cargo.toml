@@ -1,0 +1,51 @@
+[package]
+name = "securaity-ui"
+version = "0.1.0"
+edition = "2021"
+authors = ["SecurAIty"]
+license = "MIT"
+description = "SecurAIty desktop UI (Tauri)"
+
+[lib]
+name = "securaity_ui_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-updater = "2"
+tauri-plugin-shell = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-process = "2"
+tauri-plugin-os = "2"
+tauri-plugin-autostart = "2"
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+chrono = { version = "0.4", features = ["serde"] }
+rusqlite = { version = "0.31", features = ["bundled"] }
+reqwest = { version = "0.11", features = ["json", "rustls-tls"] }
+sysinfo = "0.30"
+rand = "0.8"
+sha2 = "0.10"
+aes-gcm = "0.10"
+
+# Platform-specific agent embedding
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { version = "0.52", features = [
+    "Win32_System_Threading",
+    "Win32_Foundation",
+    "Win32_System_Diagnostics_Etw",
+    "Win32_System_EventLog",
+] }
+
+[features]
+# Enable custom protocol for asset serving
+custom-protocol = ["tauri/custom-protocol"]
+default = ["custom-protocol"]
