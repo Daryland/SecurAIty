@@ -53,5 +53,8 @@ config = "0.13"
 # Time
 chrono = { version = "0.4", features = ["serde"] }
 
+# Unix process/signal utilities (Linux + macOS only)
+nix = { version = "0.27", features = ["process", "signal", "fs"] }
+
 # IPC
 tauri = { version = "2.0", features = ["tray-icon", "protocol-asset"] }

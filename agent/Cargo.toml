@@ -34,8 +34,8 @@ lettre = { version = "0.11", features = ["tokio1-native-tls", "smtp-transport", 
 # System info
 sysinfo = "0.30"
 
-# Process listing + management
-nix = { version = "0.27", features = ["process", "signal", "fs"], optional = true }
+# Process listing + management (Unix only, pulled in by platform targets below)
+nix = { workspace = true, optional = true }
 
 # Hash computation
 md5 = "0.7"
