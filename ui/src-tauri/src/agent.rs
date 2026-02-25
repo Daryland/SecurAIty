@@ -7,8 +7,7 @@
 //! In dev / portable mode: Tauri spawns the agent binary as a sidecar.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 use tracing::{error, info, warn};
 
 use crate::commands::{AgentStats, Alert};

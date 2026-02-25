@@ -9,7 +9,7 @@
 //!   Red    = critical threat detected (pulses)
 
 use tauri::{
-    App,
+    App, Emitter,
     tray::{TrayIconBuilder, TrayIconEvent, MouseButton, MouseButtonState},
     menu::{Menu, MenuItem, PredefinedMenuItem},
     Manager,

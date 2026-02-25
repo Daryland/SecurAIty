@@ -6,7 +6,7 @@
 
 use std::path::PathBuf;
 use std::sync::Mutex;
-use tauri::{AppHandle, State};
+use tauri::AppHandle;
 use serde::{Deserialize, Serialize};
 use chrono::Utc;
 
@@ -97,7 +97,7 @@ pub async fn get_stats() -> Result<AgentStats, String> {
             .unwrap_or(8.0)
     };
 
-    let cpu = sys.global_cpu_usage();
+    let cpu = sys.global_cpu_info().cpu_usage();
 
     Ok(AgentStats {
         total_events: read_stat_from_db("total_events").await.unwrap_or(0),
