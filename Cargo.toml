@@ -44,7 +44,7 @@ thiserror = "1.0"
 yara = "0.27"
 
 # ONNX ML inference
-ort = { version = "2", features = ["download-binaries"] }
+ort = { version = "2.0.0-rc.11", features = ["download-binaries"] }
 ndarray = "0.15"
 
 # Config
