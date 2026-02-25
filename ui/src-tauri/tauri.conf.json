@@ -48,11 +48,7 @@
     ],
     "resources": [
       "../rules/**/*",
-      "../models/**/*",
       "../config/default.toml"
-    ],
-    "externalBin": [
-      "binaries/securaity-agent"
     ],
     "windows": {
       "wix": {
