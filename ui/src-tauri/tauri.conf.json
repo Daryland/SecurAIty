@@ -63,7 +63,6 @@
         "displayLanguageSelector": false,
         "installMode": "perMachine"
       },
-      "certificateThumbprint": null,
       "digestAlgorithm": "sha256",
       "timestampUrl": ""
     },
@@ -79,9 +78,9 @@
       },
       "appimage": {
         "bundleMediaFramework": false
-      },
-      "category": "System"
+      }
     },
+    "category": "System",
     "publisher": "SecurAIty",
     "copyright": "Copyright 2026 SecurAIty — MIT License",
     "shortDescription": "AI-powered endpoint detection and response",
