@@ -100,7 +100,9 @@ async fn launch_sidecar(app: &AppHandle) {
 
 /// Parse a JSON line from the agent and emit to the frontend.
 fn handle_agent_line(app: &AppHandle, line: &str) {
-    let Ok(json) = serde_json::from_str::<serde_json::Value>(line) else { return };
+    let Ok(json) = serde_json::from_str::<serde_json::Value>(line) else {
+        return;
+    };
 
     match json.get("type").and_then(|t| t.as_str()) {
         Some("alert") => {
@@ -109,10 +111,13 @@ fn handle_agent_line(app: &AppHandle, line: &str) {
 
                 // Also send OS notification for high severity
                 if matches!(alert.severity.as_str(), "CRITICAL" | "HIGH") {
-                    let _ = app.emit("securAIty://os-notify", serde_json::json!({
-                        "title": format!("SecurAIty {} Alert", alert.severity),
-                        "body": &alert.description,
-                    }));
+                    let _ = app.emit(
+                        "securAIty://os-notify",
+                        serde_json::json!({
+                            "title": format!("SecurAIty {} Alert", alert.severity),
+                            "body": &alert.description,
+                        }),
+                    );
                 }
             }
         }

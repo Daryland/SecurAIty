@@ -11,7 +11,7 @@
 //! Retention: Keep last 90 days (configurable). Auto-prune on startup.
 
 use anyhow::Result;
-use rusqlite::{Connection, params};
+use rusqlite::{params, Connection};
 use std::path::Path;
 use tracing::{debug, info};
 
@@ -48,7 +48,8 @@ impl EventStore {
     pub fn migrate(&self) -> Result<()> {
         let conn = self.conn()?;
 
-        conn.execute_batch("
+        conn.execute_batch(
+            "
             PRAGMA journal_mode=WAL;
             PRAGMA synchronous=NORMAL;
             PRAGMA cache_size=-8000;
@@ -74,7 +75,8 @@ impl EventStore {
                 key   TEXT PRIMARY KEY,
                 value TEXT NOT NULL
             );
-        ")?;
+        ",
+        )?;
 
         info!("Database schema ready");
         Ok(())
@@ -105,7 +107,10 @@ impl EventStore {
             ],
         )?;
 
-        debug!("Event stored: kind={:?} score={:.2}", event.kind, threat.score);
+        debug!(
+            "Event stored: kind={:?} score={:.2}",
+            event.kind, threat.score
+        );
         Ok(())
     }
 
@@ -113,22 +118,23 @@ impl EventStore {
         let conn = self.conn()?;
         let mut stmt = conn.prepare(
             "SELECT id, timestamp, kind, score, action, pid, path, network_dest
-             FROM events ORDER BY timestamp DESC LIMIT ?1"
+             FROM events ORDER BY timestamp DESC LIMIT ?1",
         )?;
 
-        let events = stmt.query_map(params![limit as i64], |row| {
-            Ok(StoredEvent {
-                id: row.get(0)?,
-                timestamp_us: row.get::<_, i64>(1)? as u64,
-                kind: row.get(2)?,
-                score: row.get::<_, f64>(3)? as f32,
-                action: row.get(4)?,
-                pid: row.get::<_, Option<i64>>(5)?.map(|p| p as u32),
-                path: row.get(6)?,
-                network_dest: row.get(7)?,
-            })
-        })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
+        let events = stmt
+            .query_map(params![limit as i64], |row| {
+                Ok(StoredEvent {
+                    id: row.get(0)?,
+                    timestamp_us: row.get::<_, i64>(1)? as u64,
+                    kind: row.get(2)?,
+                    score: row.get::<_, f64>(3)? as f32,
+                    action: row.get(4)?,
+                    pid: row.get::<_, Option<i64>>(5)?.map(|p| p as u32),
+                    path: row.get(6)?,
+                    network_dest: row.get(7)?,
+                })
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
 
         Ok(events)
     }
@@ -137,22 +143,23 @@ impl EventStore {
         let conn = self.conn()?;
         let mut stmt = conn.prepare(
             "SELECT id, timestamp, kind, score, action, pid, path, network_dest
-             FROM events WHERE score >= ?1 ORDER BY timestamp DESC LIMIT 1000"
+             FROM events WHERE score >= ?1 ORDER BY timestamp DESC LIMIT 1000",
         )?;
 
-        let events = stmt.query_map(params![min_score as f64], |row| {
-            Ok(StoredEvent {
-                id: row.get(0)?,
-                timestamp_us: row.get::<_, i64>(1)? as u64,
-                kind: row.get(2)?,
-                score: row.get::<_, f64>(3)? as f32,
-                action: row.get(4)?,
-                pid: row.get::<_, Option<i64>>(5)?.map(|p| p as u32),
-                path: row.get(6)?,
-                network_dest: row.get(7)?,
-            })
-        })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
+        let events = stmt
+            .query_map(params![min_score as f64], |row| {
+                Ok(StoredEvent {
+                    id: row.get(0)?,
+                    timestamp_us: row.get::<_, i64>(1)? as u64,
+                    kind: row.get(2)?,
+                    score: row.get::<_, f64>(3)? as f32,
+                    action: row.get(4)?,
+                    pid: row.get::<_, Option<i64>>(5)?.map(|p| p as u32),
+                    path: row.get(6)?,
+                    network_dest: row.get(7)?,
+                })
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
 
         Ok(events)
     }
@@ -165,10 +172,7 @@ impl EventStore {
             .unwrap()
             .timestamp_micros();
 
-        let deleted = conn.execute(
-            "DELETE FROM events WHERE timestamp < ?1",
-            params![cutoff],
-        )?;
+        let deleted = conn.execute("DELETE FROM events WHERE timestamp < ?1", params![cutoff])?;
 
         if deleted > 0 {
             info!("Pruned {deleted} old events");
@@ -179,15 +183,22 @@ impl EventStore {
     pub fn stats(&self) -> Result<DbStats> {
         let conn = self.conn()?;
 
-        let total: i64 = conn.query_row(
-            "SELECT COUNT(*) FROM events", [], |r| r.get(0))?;
-        let threats: i64 = conn.query_row(
-            "SELECT COUNT(*) FROM events WHERE score >= 0.65", [], |r| r.get(0))?;
+        let total: i64 = conn.query_row("SELECT COUNT(*) FROM events", [], |r| r.get(0))?;
+        let threats: i64 =
+            conn.query_row("SELECT COUNT(*) FROM events WHERE score >= 0.65", [], |r| {
+                r.get(0)
+            })?;
         let blocked: i64 = conn.query_row(
             "SELECT COUNT(*) FROM events WHERE action = 'Block' OR action = 'Quarantine'",
-            [], |r| r.get(0))?;
+            [],
+            |r| r.get(0),
+        )?;
 
-        Ok(DbStats { total_events: total as u64, threat_events: threats as u64, blocked_events: blocked as u64 })
+        Ok(DbStats {
+            total_events: total as u64,
+            threat_events: threats as u64,
+            blocked_events: blocked as u64,
+        })
     }
 }
 
@@ -213,18 +224,20 @@ pub struct DbStats {
 // ── Crypto helpers ────────────────────────────────────────────────────────────
 
 fn encrypt(data: &[u8], key: &[u8]) -> Result<Vec<u8>> {
-    use aes_gcm::{Aes256Gcm, Key, KeyInit, Nonce};
     use aes_gcm::aead::Aead;
+    use aes_gcm::{Aes256Gcm, Key, KeyInit, Nonce};
     use rand::Rng;
 
-    let key_arr: [u8; 32] = key.try_into()
+    let key_arr: [u8; 32] = key
+        .try_into()
         .map_err(|_| anyhow::anyhow!("Key must be 32 bytes"))?;
     let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&key_arr));
 
     let nonce_bytes: [u8; 12] = rand::thread_rng().gen();
     let nonce = Nonce::from_slice(&nonce_bytes);
 
-    let ct = cipher.encrypt(nonce, data)
+    let ct = cipher
+        .encrypt(nonce, data)
         .map_err(|e| anyhow::anyhow!("Encrypt: {e}"))?;
 
     let mut out = nonce_bytes.to_vec();
@@ -241,6 +254,6 @@ fn hex_decode(s: &str) -> Result<Vec<u8>> {
     }
     (0..s.len())
         .step_by(2)
-        .map(|i| u8::from_str_radix(&s[i..i+2], 16).map_err(|e| anyhow::anyhow!("{e}")))
+        .map(|i| u8::from_str_radix(&s[i..i + 2], 16).map_err(|e| anyhow::anyhow!("{e}")))
         .collect()
 }

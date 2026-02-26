@@ -15,12 +15,12 @@ use tracing::{debug, info};
 use crate::config::AgentConfig;
 
 // ── Platform-specific implementations ────────────────────────────────────────
-#[cfg(target_os = "windows")]
-mod windows;
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(target_os = "windows")]
+mod windows;
 
 // ── Event Types ───────────────────────────────────────────────────────────────
 
@@ -31,50 +31,50 @@ pub enum EventKind {
     // Process
     ProcessCreate,
     ProcessTerminate,
-    ProcessInjection,       // WriteProcessMemory into another PID
-    ProcessHollowing,       // CreateProcess(SUSPENDED) + Unmap + Map
-    PrivilegeEscalation,    // Token impersonation / SUID/SGID
-    ShellSpawn,             // cmd.exe/bash spawned from unexpected parent
+    ProcessInjection,    // WriteProcessMemory into another PID
+    ProcessHollowing,    // CreateProcess(SUSPENDED) + Unmap + Map
+    PrivilegeEscalation, // Token impersonation / SUID/SGID
+    ShellSpawn,          // cmd.exe/bash spawned from unexpected parent
 
     // File
     FileCreate,
     FileModify,
     FileDelete,
     FileRename,
-    ExecutableDropped,      // New .exe/.sh/.elf written to disk
-    SuspiciousScript,       // .ps1/.vbs/.py in temp/startup
+    ExecutableDropped, // New .exe/.sh/.elf written to disk
+    SuspiciousScript,  // .ps1/.vbs/.py in temp/startup
 
     // Network
     NetworkConnect,
     DnsQuery,
-    C2Beacon,               // Matched against C2 IOC list
-    UnusualEncryption,      // Sudden high-entropy traffic on non-443 port
+    C2Beacon,          // Matched against C2 IOC list
+    UnusualEncryption, // Sudden high-entropy traffic on non-443 port
 
     // Registry (Windows)
     RegistryCreate,
     RegistryModify,
-    RegistryPersistence,    // HKLM\Run, scheduled tasks, services
+    RegistryPersistence, // HKLM\Run, scheduled tasks, services
 
     // Kernel
-    KernelModuleLoad,       // .ko/.kext/.sys loaded
+    KernelModuleLoad, // .ko/.kext/.sys loaded
     DriverLoad,
-    HookInstall,            // IAT/SSDT/DKOM detected
+    HookInstall, // IAT/SSDT/DKOM detected
 
     // Memory
     MemoryProtectionChange, // VirtualProtect RWX
     ReflectiveDllLoad,      // PE header in memory without file backing
 
     // Ransomware
-    MassFileEncryption,     // >50 files modified/renamed in <5s
-    ShadowCopyDeletion,     // vssadmin delete shadows
+    MassFileEncryption, // >50 files modified/renamed in <5s
+    ShadowCopyDeletion, // vssadmin delete shadows
 
     // Rootkit
-    LdPreloadSet,           // LD_PRELOAD env or /etc/ld.so.preload
-    ProcHidingAttempt,      // /proc entry manipulation
+    LdPreloadSet,      // LD_PRELOAD env or /etc/ld.so.preload
+    ProcHidingAttempt, // /proc entry manipulation
 
     // Fileless
-    PowerShellObfuscation,  // Base64/encoded commands
-    WmiPersistence,         // WMI subscription created
+    PowerShellObfuscation, // Base64/encoded commands
+    WmiPersistence,        // WMI subscription created
 
     // Custom (rule matches)
     YaraMatch { rule_name: String },

@@ -4,11 +4,11 @@
 //! callable from JavaScript/TypeScript as:
 //!   await invoke('command_name', { arg1: value })
 
+use chrono::Utc;
+use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::AppHandle;
-use serde::{Deserialize, Serialize};
-use chrono::Utc;
 
 // ── Shared state ──────────────────────────────────────────────────────────────
 
@@ -82,8 +82,13 @@ pub async fn get_stats() -> Result<AgentStats, String> {
     let mut sys = System::new_all();
     sys.refresh_all();
 
-    let process_name = if cfg!(windows) { "securaity-agent.exe" } else { "securaity-agent" };
-    let agent_ram = sys.processes_by_name(process_name.as_ref())
+    let process_name = if cfg!(windows) {
+        "securaity-agent.exe"
+    } else {
+        "securaity-agent"
+    };
+    let agent_ram = sys
+        .processes_by_name(process_name.as_ref())
         .map(|p| p.memory())
         .sum::<u64>();
 
@@ -121,43 +126,45 @@ pub async fn get_recent_alerts(limit: usize) -> Result<Vec<Alert>, String> {
         return Ok(vec![]); // No events yet
     }
 
-    let conn = rusqlite::Connection::open(&db_path)
+    let conn = rusqlite::Connection::open(&db_path).map_err(|e| e.to_string())?;
+
+    let mut stmt = conn
+        .prepare(
+            "SELECT id, timestamp, kind, score, action, pid, path, network_dest
+         FROM events WHERE score >= 0.40 ORDER BY timestamp DESC LIMIT ?1",
+        )
         .map_err(|e| e.to_string())?;
 
-    let mut stmt = conn.prepare(
-        "SELECT id, timestamp, kind, score, action, pid, path, network_dest
-         FROM events WHERE score >= 0.40 ORDER BY timestamp DESC LIMIT ?1"
-    ).map_err(|e| e.to_string())?;
+    let alerts = stmt
+        .query_map([limit], |row| {
+            let ts_us: i64 = row.get(1)?;
+            let ts = chrono::DateTime::from_timestamp_micros(ts_us)
+                .map(|dt| dt.to_rfc3339())
+                .unwrap_or_else(|| Utc::now().to_rfc3339());
 
-    let alerts = stmt.query_map([limit], |row| {
-        let ts_us: i64 = row.get(1)?;
-        let ts = chrono::DateTime::from_timestamp_micros(ts_us)
-            .map(|dt| dt.to_rfc3339())
-            .unwrap_or_else(|| Utc::now().to_rfc3339());
+            let score: f64 = row.get(3)?;
+            let score_f = score as f32;
 
-        let score: f64 = row.get(3)?;
-        let score_f = score as f32;
-
-        Ok(Alert {
-            id: row.get::<_, i64>(0)?.to_string(),
-            timestamp: ts,
-            severity: score_to_severity(score_f),
-            event_type: row.get(2)?,
-            description: format_description(row.get::<_, String>(2)?.as_str(), score_f),
-            score: score_f,
-            pid: row.get::<_, Option<i64>>(5)?.map(|p| p as u32),
-            process: None,
-            path: row.get(6)?,
-            action_taken: row.get(4)?,
-            hostname: hostname(),
-            username: None,
-            yara_matches: vec![],
-            ioc_matches: vec![],
+            Ok(Alert {
+                id: row.get::<_, i64>(0)?.to_string(),
+                timestamp: ts,
+                severity: score_to_severity(score_f),
+                event_type: row.get(2)?,
+                description: format_description(row.get::<_, String>(2)?.as_str(), score_f),
+                score: score_f,
+                pid: row.get::<_, Option<i64>>(5)?.map(|p| p as u32),
+                process: None,
+                path: row.get(6)?,
+                action_taken: row.get(4)?,
+                hostname: hostname(),
+                username: None,
+                yara_matches: vec![],
+                ioc_matches: vec![],
+            })
         })
-    })
-    .map_err(|e| e.to_string())?
-    .filter_map(|r| r.ok())
-    .collect();
+        .map_err(|e| e.to_string())?
+        .filter_map(|r| r.ok())
+        .collect();
 
     Ok(alerts)
 }
@@ -209,18 +216,27 @@ pub async fn start_scan(app: AppHandle, path: Option<String>) -> Result<Vec<Scan
 
     let scan_path = path.map(PathBuf::from).unwrap_or_else(|| {
         // Default: scan common threat locations
-        #[cfg(windows)] { PathBuf::from("C:\\") }
-        #[cfg(not(windows))] { PathBuf::from("/") }
+        #[cfg(windows)]
+        {
+            PathBuf::from("C:\\")
+        }
+        #[cfg(not(windows))]
+        {
+            PathBuf::from("/")
+        }
     });
 
     // Emit progress events as we scan
-    let _ = app.emit("securaity://scan-progress", serde_json::json!({
-        "total_files": 0,
-        "scanned_files": 0,
-        "threats_found": 0,
-        "current_path": scan_path.to_string_lossy(),
-        "elapsed_seconds": 0
-    }));
+    let _ = app.emit(
+        "securaity://scan-progress",
+        serde_json::json!({
+            "total_files": 0,
+            "scanned_files": 0,
+            "threats_found": 0,
+            "current_path": scan_path.to_string_lossy(),
+            "elapsed_seconds": 0
+        }),
+    );
 
     // Real: call agent via IPC to trigger full YARA + ML scan
     // For now: scan common startup/persistence locations synchronously
@@ -228,13 +244,16 @@ pub async fn start_scan(app: AppHandle, path: Option<String>) -> Result<Vec<Scan
     let scan_targets = get_quick_scan_targets();
 
     for (i, target) in scan_targets.iter().enumerate() {
-        let _ = app.emit("securaity://scan-progress", serde_json::json!({
-            "total_files": scan_targets.len(),
-            "scanned_files": i,
-            "threats_found": results.len(),
-            "current_path": target,
-            "elapsed_seconds": i * 2
-        }));
+        let _ = app.emit(
+            "securaity://scan-progress",
+            serde_json::json!({
+                "total_files": scan_targets.len(),
+                "scanned_files": i,
+                "threats_found": results.len(),
+                "current_path": target,
+                "elapsed_seconds": i * 2
+            }),
+        );
 
         // Check each target for basic IOCs
         if let Some(result) = quick_check_path(target) {
@@ -265,7 +284,8 @@ pub async fn quarantine_list() -> Result<Vec<QuarantineEntry>, String> {
     let data = std::fs::read_to_string(&manifest_path).map_err(|e| e.to_string())?;
     let manifest: serde_json::Value = serde_json::from_str(&data).map_err(|e| e.to_string())?;
 
-    let entries = manifest["entries"].as_array()
+    let entries = manifest["entries"]
+        .as_array()
         .cloned()
         .unwrap_or_default()
         .into_iter()
@@ -302,13 +322,17 @@ pub async fn kill_process(pid: u32) -> Result<(), String> {
     #[cfg(unix)]
     {
         use std::process::Command;
-        Command::new("kill").args(["-9", &pid.to_string()]).output()
+        Command::new("kill")
+            .args(["-9", &pid.to_string()])
+            .output()
             .map_err(|e| e.to_string())?;
     }
     #[cfg(windows)]
     {
         use std::process::Command;
-        Command::new("taskkill").args(["/F", "/PID", &pid.to_string()]).output()
+        Command::new("taskkill")
+            .args(["/F", "/PID", &pid.to_string()])
+            .output()
             .map_err(|e| e.to_string())?;
     }
     Ok(())
@@ -336,15 +360,24 @@ pub async fn check_for_updates(app: AppHandle) -> anyhow::Result<()> {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 fn score_to_severity(score: f32) -> String {
-    if score >= 0.85 { "CRITICAL" }
-    else if score >= 0.70 { "HIGH" }
-    else if score >= 0.50 { "MEDIUM" }
-    else { "LOW" }
+    if score >= 0.85 {
+        "CRITICAL"
+    } else if score >= 0.70 {
+        "HIGH"
+    } else if score >= 0.50 {
+        "MEDIUM"
+    } else {
+        "LOW"
+    }
     .into()
 }
 
 fn format_description(kind: &str, score: f32) -> String {
-    format!("{} detected (score: {:.0}%)", kind.replace('_', " "), score * 100.0)
+    format!(
+        "{} detected (score: {:.0}%)",
+        kind.replace('_', " "),
+        score * 100.0
+    )
 }
 
 fn hostname() -> String {
@@ -359,7 +392,8 @@ fn hostname() -> String {
 fn get_db_path() -> PathBuf {
     #[cfg(windows)]
     return PathBuf::from(std::env::var("PROGRAMDATA").unwrap_or_default())
-        .join("SecurAIty").join("events.db");
+        .join("SecurAIty")
+        .join("events.db");
     #[cfg(not(windows))]
     return PathBuf::from("/var/lib/securaity/events.db");
 }
@@ -367,7 +401,8 @@ fn get_db_path() -> PathBuf {
 fn get_config_path() -> PathBuf {
     #[cfg(windows)]
     return PathBuf::from(std::env::var("PROGRAMDATA").unwrap_or_default())
-        .join("SecurAIty").join("agent.toml");
+        .join("SecurAIty")
+        .join("agent.toml");
     #[cfg(not(windows))]
     return PathBuf::from("/etc/securaity/agent.toml");
 }
@@ -375,7 +410,8 @@ fn get_config_path() -> PathBuf {
 fn get_quarantine_dir() -> PathBuf {
     #[cfg(windows)]
     return PathBuf::from(std::env::var("PROGRAMDATA").unwrap_or_default())
-        .join("SecurAIty").join("quarantine");
+        .join("SecurAIty")
+        .join("quarantine");
     #[cfg(not(windows))]
     return PathBuf::from("/var/lib/securaity/quarantine");
 }
@@ -385,15 +421,20 @@ fn get_quick_scan_targets() -> Vec<String> {
     return vec![
         r"C:\Windows\System32\Tasks".into(),
         r"C:\Windows\Temp".into(),
-        format!("{}\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup",
-            std::env::var("USERPROFILE").unwrap_or_default()),
+        format!(
+            "{}\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup",
+            std::env::var("USERPROFILE").unwrap_or_default()
+        ),
         r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run".into(),
     ];
     #[cfg(target_os = "macos")]
     return vec![
         "/Library/LaunchDaemons".into(),
         "/Library/LaunchAgents".into(),
-        format!("{}/Library/LaunchAgents", std::env::var("HOME").unwrap_or_default()),
+        format!(
+            "{}/Library/LaunchAgents",
+            std::env::var("HOME").unwrap_or_default()
+        ),
         "/private/var/tmp".into(),
     ];
     #[cfg(target_os = "linux")]

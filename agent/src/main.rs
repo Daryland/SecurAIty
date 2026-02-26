@@ -52,7 +52,11 @@ async fn main() -> Result<()> {
 
     // ── Detection Engine ─────────────────────────────────────────────────────
     let detection = DetectionEngine::new(&cfg).await?;
-    info!("Detection engine ready — ML={}, YARA rules={}", detection.ml_ready(), detection.rule_count());
+    info!(
+        "Detection engine ready — ML={}, YARA rules={}",
+        detection.ml_ready(),
+        detection.rule_count()
+    );
 
     // ── Response Engine ──────────────────────────────────────────────────────
     let responder = ResponseEngine::new(&cfg);

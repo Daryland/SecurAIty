@@ -210,31 +210,36 @@ impl Default for AgentConfig {
             cloud_ml_endpoint: None,
             siem_config: None,
             api_key: None,
-            process_allowlist: vec![
-                "antivirus.exe".into(),
-                "securaity-agent".into(),
-            ],
+            process_allowlist: vec!["antivirus.exe".into(), "securaity-agent".into()],
             path_allowlist: vec![],
-            network_allowlist: vec![
-                "securaity.io".into(),
-                "update.securaity.io".into(),
-            ],
+            network_allowlist: vec!["securaity.io".into(), "update.securaity.io".into()],
         }
     }
 }
 
 // ── Default functions ─────────────────────────────────────────────────────────
 
-fn default_threshold() -> f32 { 0.65 }
-fn default_block_threshold() -> f32 { 0.85 }
-fn default_notify_threshold() -> f32 { 0.65 }
-fn default_event_rate_limit() -> u32 { 5_000 }
-fn default_true() -> bool { true }
+fn default_threshold() -> f32 {
+    0.65
+}
+fn default_block_threshold() -> f32 {
+    0.85
+}
+fn default_notify_threshold() -> f32 {
+    0.65
+}
+fn default_event_rate_limit() -> u32 {
+    5_000
+}
+fn default_true() -> bool {
+    true
+}
 
 fn default_db_path() -> PathBuf {
     #[cfg(target_os = "windows")]
     return PathBuf::from(std::env::var("PROGRAMDATA").unwrap_or_default())
-        .join("SecurAIty").join("events.db");
+        .join("SecurAIty")
+        .join("events.db");
     #[cfg(not(target_os = "windows"))]
     return PathBuf::from("/var/lib/securaity/events.db");
 }
@@ -242,7 +247,8 @@ fn default_db_path() -> PathBuf {
 fn default_rules_path() -> PathBuf {
     #[cfg(target_os = "windows")]
     return PathBuf::from(std::env::var("PROGRAMFILES").unwrap_or_default())
-        .join("SecurAIty").join("rules");
+        .join("SecurAIty")
+        .join("rules");
     #[cfg(not(target_os = "windows"))]
     return PathBuf::from("/usr/share/securaity/rules");
 }
@@ -250,7 +256,9 @@ fn default_rules_path() -> PathBuf {
 fn default_model_path() -> PathBuf {
     #[cfg(target_os = "windows")]
     return PathBuf::from(std::env::var("PROGRAMFILES").unwrap_or_default())
-        .join("SecurAIty").join("models").join("classifier_v1.onnx");
+        .join("SecurAIty")
+        .join("models")
+        .join("classifier_v1.onnx");
     #[cfg(not(target_os = "windows"))]
     return PathBuf::from("/usr/share/securaity/models/classifier_v1.onnx");
 }
@@ -258,7 +266,8 @@ fn default_model_path() -> PathBuf {
 fn default_quarantine_path() -> PathBuf {
     #[cfg(target_os = "windows")]
     return PathBuf::from(std::env::var("PROGRAMDATA").unwrap_or_default())
-        .join("SecurAIty").join("quarantine");
+        .join("SecurAIty")
+        .join("quarantine");
     #[cfg(not(target_os = "windows"))]
     return PathBuf::from("/var/lib/securaity/quarantine");
 }

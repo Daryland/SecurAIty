@@ -105,9 +105,16 @@ async fn monitor_process_ebpf(tx: Sender<ThreatEvent>) -> Result<()> {
     // Shell spawn detection: watch for /bin/sh, /bin/bash, /bin/dash
     // spawned from non-shell parents (web servers, databases, etc.)
     let suspicious_spawners = [
-        "nginx", "apache2", "httpd", "php-fpm",
-        "mysqld", "postgres", "redis-server",
-        "python3", "node", "java",
+        "nginx",
+        "apache2",
+        "httpd",
+        "php-fpm",
+        "mysqld",
+        "postgres",
+        "redis-server",
+        "python3",
+        "node",
+        "java",
     ];
     // If any of these spawn /bin/sh → HIGH suspicion (web shell / RCE)
 
@@ -264,7 +271,9 @@ async fn poll_proc_directory(tx: &Sender<ThreatEvent>) {
 
     use std::fs;
 
-    let Ok(entries) = fs::read_dir("/proc") else { return };
+    let Ok(entries) = fs::read_dir("/proc") else {
+        return;
+    };
 
     for entry in entries.flatten() {
         let path = entry.path();
@@ -275,12 +284,16 @@ async fn poll_proc_directory(tx: &Sender<ThreatEvent>) {
         }
 
         let maps_path = path.join("maps");
-        let Ok(maps) = fs::read_to_string(&maps_path) else { continue };
+        let Ok(maps) = fs::read_to_string(&maps_path) else {
+            continue;
+        };
 
         for line in maps.lines() {
             // Format: address perms offset dev inode pathname
             let parts: Vec<&str> = line.split_whitespace().collect();
-            if parts.len() < 5 { continue; }
+            if parts.len() < 5 {
+                continue;
+            }
 
             let perms = parts[1];
             let pathname = parts.get(5).unwrap_or(&"");
@@ -314,7 +327,8 @@ fn get_kernel_version() -> (u32, u32, u32) {
     let Ok(release) = std::fs::read_to_string("/proc/sys/kernel/osrelease") else {
         return (0, 0, 0);
     };
-    let parts: Vec<u32> = release.trim()
+    let parts: Vec<u32> = release
+        .trim()
         .split(|c: char| !c.is_ascii_digit())
         .filter(|s| !s.is_empty())
         .take(3)

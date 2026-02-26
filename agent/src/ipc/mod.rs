@@ -45,12 +45,21 @@ pub async fn serve(tx: Sender<ThreatEvent>) -> Result<()> {
 #[serde(tag = "cmd", content = "args")]
 pub enum IpcRequest {
     GetStats,
-    GetRecentAlerts { limit: usize },
-    StartScan { path: Option<String> },
+    GetRecentAlerts {
+        limit: usize,
+    },
+    StartScan {
+        path: Option<String>,
+    },
     GetQuarantineList,
-    RestoreFile { vault_name: String },
+    RestoreFile {
+        vault_name: String,
+    },
     GetConfig,
-    UpdateConfig { key: String, value: serde_json::Value },
+    UpdateConfig {
+        key: String,
+        value: serde_json::Value,
+    },
     GetVersion,
     GetThreatMap,
 }

@@ -20,10 +20,10 @@ async fn kill_process_windows(pid: u32) -> Result<()> {
     use windows::Win32::Foundation::HANDLE;
     use windows::Win32::System::Threading::{OpenProcess, TerminateProcess, PROCESS_TERMINATE};
 
-    let handle = unsafe {
-        OpenProcess(PROCESS_TERMINATE, false, pid)?
-    };
-    unsafe { TerminateProcess(handle, 1)?; }
+    let handle = unsafe { OpenProcess(PROCESS_TERMINATE, false, pid)? };
+    unsafe {
+        TerminateProcess(handle, 1)?;
+    }
     info!("Terminated PID {pid} (Windows)");
     Ok(())
 }
@@ -59,9 +59,13 @@ async fn block_windows_firewall(dest: &str) -> Result<()> {
     // Add outbound block rule via netsh (or Windows Firewall COM API)
     let output = tokio::process::Command::new("netsh")
         .args([
-            "advfirewall", "firewall", "add", "rule",
+            "advfirewall",
+            "firewall",
+            "add",
+            "rule",
             &format!("name=SecurAIty_Block_{}", sanitize(dest)),
-            "dir=out", "action=block",
+            "dir=out",
+            "action=block",
             &format!("remoteip={dest}"),
         ])
         .output()
@@ -91,8 +95,14 @@ async fn block_iptables(dest: &str) -> Result<()> {
         _ => {
             // Try nftables
             tokio::process::Command::new("nft")
-                .args(["add", "rule", "inet", "filter", "output",
-                    &format!("ip daddr {} drop", ip)])
+                .args([
+                    "add",
+                    "rule",
+                    "inet",
+                    "filter",
+                    "output",
+                    &format!("ip daddr {} drop", ip),
+                ])
                 .output()
                 .await?;
             info!("nftables rule added: block {ip}");
@@ -126,7 +136,9 @@ async fn block_pf(dest: &str) -> Result<()> {
 }
 
 fn sanitize(s: &str) -> String {
-    s.chars().filter(|c| c.is_alphanumeric() || *c == '.' || *c == '_').collect()
+    s.chars()
+        .filter(|c| c.is_alphanumeric() || *c == '.' || *c == '_')
+        .collect()
 }
 
 use std::io::Write;

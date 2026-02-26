@@ -101,15 +101,15 @@ async fn monitor_processes_etw(tx: Sender<ThreatEvent>, cfg: AgentConfig) -> Res
 
     // Suspicious parent-child pairs to flag:
     let suspicious_parents: &[(&str, &str)] = &[
-        ("winword.exe", "cmd.exe"),         // Office → cmd (macro)
-        ("winword.exe", "powershell.exe"),  // Office → PS
+        ("winword.exe", "cmd.exe"),        // Office → cmd (macro)
+        ("winword.exe", "powershell.exe"), // Office → PS
         ("excel.exe", "cmd.exe"),
         ("outlook.exe", "powershell.exe"),
-        ("iexplore.exe", "cmd.exe"),        // IE → cmd
-        ("mshta.exe", "powershell.exe"),    // HTA abuse
+        ("iexplore.exe", "cmd.exe"),     // IE → cmd
+        ("mshta.exe", "powershell.exe"), // HTA abuse
         ("wscript.exe", "powershell.exe"),
         ("cscript.exe", "powershell.exe"),
-        ("svchost.exe", "powershell.exe"),  // Possible lateral movement
+        ("svchost.exe", "powershell.exe"), // Possible lateral movement
     ];
 
     // PSEUDOCODE — replace with real ETW callback in production:
@@ -173,7 +173,9 @@ async fn monitor_files_etw(tx: Sender<ThreatEvent>, cfg: AgentConfig) -> Result<
         "\\ProgramData\\",
     ];
 
-    let executable_exts = [".exe", ".dll", ".bat", ".ps1", ".vbs", ".js", ".hta", ".msi"];
+    let executable_exts = [
+        ".exe", ".dll", ".bat", ".ps1", ".vbs", ".js", ".hta", ".msi",
+    ];
 
     // Real ETW callback logic (pseudocode):
     // on_file_create(path, pid) {
@@ -228,11 +230,11 @@ async fn monitor_registry_etw(tx: Sender<ThreatEvent>, cfg: AgentConfig) -> Resu
         r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run",
         r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce",
         r"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run",
-        r"HKLM\SYSTEM\CurrentControlSet\Services",  // New services
-        r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon",  // Shell/Userinit
-        r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options",  // IFEO debugger
-        r"HKCU\Software\Microsoft\Office\.*\Security\MacroSecurity",  // Macro enable
-        r"HKLM\SYSTEM\CurrentControlSet\Control\Lsa",  // LSA package abuse
+        r"HKLM\SYSTEM\CurrentControlSet\Services", // New services
+        r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon", // Shell/Userinit
+        r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options", // IFEO debugger
+        r"HKCU\Software\Microsoft\Office\.*\Security\MacroSecurity", // Macro enable
+        r"HKLM\SYSTEM\CurrentControlSet\Control\Lsa",                // LSA package abuse
     ];
 
     // ETW Registry event ID 13 (SetValue) triggers on write to any of these paths
@@ -258,17 +260,17 @@ async fn monitor_powershell(tx: Sender<ThreatEvent>) -> Result<()> {
     // 6. DownloadString + IEX pattern (download-and-execute)
 
     let obfuscation_patterns = [
-        r"(?i)\-[eE][nN][cC][oO][dD][eE][dD][cC][oO][mM][mM][aA][nN][dD]",  // -EncodedCommand
-        r"(?i)iex\s*\(",                     // Invoke-Expression
+        r"(?i)\-[eE][nN][cC][oO][dD][eE][dD][cC][oO][mM][mM][aA][nN][dD]", // -EncodedCommand
+        r"(?i)iex\s*\(",                                                   // Invoke-Expression
         r"(?i)invoke-expression",
-        r"(?i)\[char\]\s*\d+",              // [char] casting
-        r"(?i)downloadstring",              // download-and-exec
+        r"(?i)\[char\]\s*\d+", // [char] casting
+        r"(?i)downloadstring", // download-and-exec
         r"(?i)downloadfile.*\.exe",
         r"(?i)net\.webclient",
         r"(?i)invoke-webrequest.*-o",
-        r"(?i)bypass\s*-nop",              // -ExecutionPolicy Bypass -NoProfile
+        r"(?i)bypass\s*-nop", // -ExecutionPolicy Bypass -NoProfile
         r"(?i)start-process.*hidden",
-        r"(?i)vaultcmd.*listcreds",        // Credential theft
+        r"(?i)vaultcmd.*listcreds", // Credential theft
         r"(?i)mimikatz",
     ];
 

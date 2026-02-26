@@ -9,17 +9,16 @@
 //!   Red    = critical threat detected (pulses)
 
 use tauri::{
-    App, Emitter,
-    tray::{TrayIconBuilder, TrayIconEvent, MouseButton, MouseButtonState},
     menu::{Menu, MenuItem, PredefinedMenuItem},
-    Manager,
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    App, Emitter, Manager,
 };
 
 pub fn setup_tray(app: &mut App) -> tauri::Result<()> {
     let quit = MenuItem::with_id(app, "quit", "Quit SecurAIty", true, None::<&str>)?;
     let open = MenuItem::with_id(app, "open", "Open Dashboard", true, None::<&str>)?;
     let scan = MenuItem::with_id(app, "scan", "Scan Now", true, None::<&str>)?;
-    let sep  = PredefinedMenuItem::separator(app)?;
+    let sep = PredefinedMenuItem::separator(app)?;
     let status = MenuItem::with_id(app, "status", "Status: Protected", false, None::<&str>)?;
 
     let menu = Menu::with_items(app, &[&status, &sep, &open, &scan, &sep, &quit])?;

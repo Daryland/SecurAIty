@@ -49,9 +49,15 @@ impl IocDatabase {
         Ok(db)
     }
 
-    pub fn ip_count(&self) -> usize { self.malicious_ips.len() }
-    pub fn domain_count(&self) -> usize { self.malicious_domains.len() }
-    pub fn hash_count(&self) -> usize { self.malicious_hashes.len() }
+    pub fn ip_count(&self) -> usize {
+        self.malicious_ips.len()
+    }
+    pub fn domain_count(&self) -> usize {
+        self.malicious_domains.len()
+    }
+    pub fn hash_count(&self) -> usize {
+        self.malicious_hashes.len()
+    }
 
     /// Check an event against all IOC categories.
     /// Returns list of matched IOC descriptions.
@@ -121,25 +127,31 @@ impl IocDatabase {
 
         // Feodo Tracker Emotet C2s (sinkholed)
         let feodo_c2s = [
-            "185.249.196.2",   // Emotet (inactive/sinkholed)
+            "185.249.196.2", // Emotet (inactive/sinkholed)
             "195.123.246.138",
         ];
-        for ip in feodo_c2s { self.malicious_ips.insert(ip.to_string()); }
+        for ip in feodo_c2s {
+            self.malicious_ips.insert(ip.to_string());
+        }
 
         // Known Pegasus C2 domains (from Citizen Lab public research)
         // These have been published, sinkholed, or decommissioned
         let pegasus_domains = [
-            "smsend.info",        // Published by Citizen Lab
+            "smsend.info", // Published by Citizen Lab
             "mobilestats.info",
             "icloudverify.net",
         ];
-        for domain in pegasus_domains { self.malicious_domains.insert(domain.to_string()); }
+        for domain in pegasus_domains {
+            self.malicious_domains.insert(domain.to_string());
+        }
 
         // Ransomware payment/C2 domains (published IOCs)
         let ransomware_domains = [
-            "petya2pay.org",     // NotPetya (down/sinkholed)
+            "petya2pay.org", // NotPetya (down/sinkholed)
         ];
-        for domain in ransomware_domains { self.malicious_domains.insert(domain.to_string()); }
+        for domain in ransomware_domains {
+            self.malicious_domains.insert(domain.to_string());
+        }
     }
 }
 
@@ -153,7 +165,11 @@ struct IocFeed {
 fn extract_apex_domain(host: &str) -> Option<String> {
     let parts: Vec<&str> = host.split('.').collect();
     if parts.len() >= 2 {
-        Some(format!("{}.{}", parts[parts.len()-2], parts[parts.len()-1]))
+        Some(format!(
+            "{}.{}",
+            parts[parts.len() - 2],
+            parts[parts.len() - 1]
+        ))
     } else {
         None
     }

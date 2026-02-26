@@ -43,7 +43,10 @@ impl MlEngine {
             })
             .unwrap_or(256);
 
-        Ok(Self { session, feature_dim })
+        Ok(Self {
+            session,
+            feature_dim,
+        })
     }
 
     /// Extract features from event and run inference.

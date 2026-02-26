@@ -121,7 +121,11 @@ impl Notifier {
             "{} detected (score: {:.0}%) — {}",
             format!("{:?}", threat.classification),
             threat.score * 100.0,
-            threat.heuristic_reasons.first().cloned().unwrap_or_default()
+            threat
+                .heuristic_reasons
+                .first()
+                .cloned()
+                .unwrap_or_default()
         );
 
         NotificationPayload {
@@ -132,7 +136,9 @@ impl Notifier {
             description,
             score: threat.score,
             pid: event.pid,
-            process: event.process_path.as_ref()
+            process: event
+                .process_path
+                .as_ref()
                 .and_then(|p| p.file_name())
                 .and_then(|n| n.to_str())
                 .map(String::from),
@@ -148,9 +154,14 @@ impl Notifier {
     // ── Email ─────────────────────────────────────────────────────────────────
 
     async fn send_email(&self, payload: &NotificationPayload) {
-        let Some(ref email_cfg) = self.cfg.email else { return };
+        let Some(ref email_cfg) = self.cfg.email else {
+            return;
+        };
 
-        let subject = format!("[SecurAIty] {} ALERT: {}", payload.severity, payload.event_type);
+        let subject = format!(
+            "[SecurAIty] {} ALERT: {}",
+            payload.severity, payload.event_type
+        );
         let body = format!(
             "SecurAIty Security Alert\n\
              ════════════════════════\n\
@@ -173,7 +184,11 @@ impl Notifier {
             payload.event_type,
             payload.score * 100.0,
             payload.process.as_deref().unwrap_or("N/A"),
-            payload.pid.map(|p| p.to_string()).as_deref().unwrap_or("N/A"),
+            payload
+                .pid
+                .map(|p| p.to_string())
+                .as_deref()
+                .unwrap_or("N/A"),
             payload.path.as_deref().unwrap_or("N/A"),
             payload.action_taken,
             payload.description,
@@ -199,7 +214,9 @@ impl Notifier {
     // ── Slack ─────────────────────────────────────────────────────────────────
 
     async fn send_slack(&self, payload: &NotificationPayload) {
-        let Some(ref webhook) = self.cfg.slack_webhook else { return };
+        let Some(ref webhook) = self.cfg.slack_webhook else {
+            return;
+        };
 
         let color = severity_color(&payload.severity);
         let body = serde_json::json!({
@@ -229,13 +246,15 @@ impl Notifier {
     // ── Discord ───────────────────────────────────────────────────────────────
 
     async fn send_discord(&self, payload: &NotificationPayload) {
-        let Some(ref webhook) = self.cfg.discord_webhook else { return };
+        let Some(ref webhook) = self.cfg.discord_webhook else {
+            return;
+        };
 
         let color_int = match payload.severity.as_str() {
             "CRITICAL" => 0xFF0000u32,
-            "HIGH"     => 0xFF6600,
-            "MEDIUM"   => 0xFFAA00,
-            _          => 0x00AAFF,
+            "HIGH" => 0xFF6600,
+            "MEDIUM" => 0xFFAA00,
+            _ => 0x00AAFF,
         };
 
         let body = serde_json::json!({
@@ -308,18 +327,23 @@ struct NotificationPayload {
 }
 
 fn score_to_severity(score: f32) -> String {
-    if score >= 0.85 { "CRITICAL".into() }
-    else if score >= 0.70 { "HIGH".into() }
-    else if score >= 0.50 { "MEDIUM".into() }
-    else { "LOW".into() }
+    if score >= 0.85 {
+        "CRITICAL".into()
+    } else if score >= 0.70 {
+        "HIGH".into()
+    } else if score >= 0.50 {
+        "MEDIUM".into()
+    } else {
+        "LOW".into()
+    }
 }
 
 fn severity_color(severity: &str) -> &'static str {
     match severity {
         "CRITICAL" => "#FF0000",
-        "HIGH"     => "#FF6600",
-        "MEDIUM"   => "#FFAA00",
-        _          => "#00AAFF",
+        "HIGH" => "#FF6600",
+        "MEDIUM" => "#FFAA00",
+        _ => "#00AAFF",
     }
 }
 
@@ -343,7 +367,9 @@ fn uuid_v4() -> String {
         (u16::from_be_bytes([bytes[8], bytes[9]]) & 0x3FFF) | 0x8000,
         {
             let mut n: u64 = 0;
-            for i in 10..16 { n = (n << 8) | bytes[i] as u64; }
+            for i in 10..16 {
+                n = (n << 8) | bytes[i] as u64;
+            }
             n
         }
     )

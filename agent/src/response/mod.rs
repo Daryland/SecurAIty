@@ -40,7 +40,10 @@ impl ResponseEngine {
 
             ThreatAction::Alert => {
                 // Notification handled by Notifier — nothing to do here
-                info!("ALERT: {:?} pid={:?} score={:.2}", event.kind, event.pid, threat.score);
+                info!(
+                    "ALERT: {:?} pid={:?} score={:.2}",
+                    event.kind, event.pid, threat.score
+                );
             }
 
             ThreatAction::Block => {
@@ -52,7 +55,12 @@ impl ResponseEngine {
                 info!("QUARANTINE: {:?} path={:?}", event.kind, event.path);
                 self.do_block(event, threat).await?;
                 if let Some(ref path) = event.path {
-                    quarantine::quarantine_file(path, &self.cfg.quarantine_path, &threat.classification).await?;
+                    quarantine::quarantine_file(
+                        path,
+                        &self.cfg.quarantine_path,
+                        &threat.classification,
+                    )
+                    .await?;
                 }
             }
 

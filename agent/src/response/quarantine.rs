@@ -26,8 +26,7 @@ pub async fn quarantine_file(
     }
 
     // Create vault directory
-    std::fs::create_dir_all(vault_dir)
-        .context("Failed to create quarantine directory")?;
+    std::fs::create_dir_all(vault_dir).context("Failed to create quarantine directory")?;
 
     // Compute SHA-256 of file
     let content = std::fs::read(source)?;
@@ -53,8 +52,7 @@ pub async fn quarantine_file(
     save_manifest(&manifest_path, &manifest)?;
 
     // Remove original file (only after successful vault write)
-    std::fs::remove_file(source)
-        .context("Failed to remove quarantined file")?;
+    std::fs::remove_file(source).context("Failed to remove quarantined file")?;
 
     info!("Quarantined: {:?} → {:?}", source, vault_path);
     Ok(())
@@ -64,7 +62,9 @@ pub fn restore_from_quarantine(vault_name: &str, vault_dir: &Path) -> Result<()>
     let manifest_path = vault_dir.join("manifest.json");
     let manifest = load_manifest(&manifest_path)?;
 
-    let entry = manifest.entries.iter()
+    let entry = manifest
+        .entries
+        .iter()
         .find(|e| e.vault_name == vault_name)
         .context("Entry not found in manifest")?;
 
@@ -118,8 +118,8 @@ fn save_manifest(path: &Path, manifest: &QuarantineManifest) -> Result<()> {
 // ── Crypto ────────────────────────────────────────────────────────────────────
 
 fn encrypt_aes256gcm(data: &[u8]) -> Result<Vec<u8>> {
-    use aes_gcm::{Aes256Gcm, Key, KeyInit, Nonce};
     use aes_gcm::aead::Aead;
+    use aes_gcm::{Aes256Gcm, Key, KeyInit, Nonce};
     use rand::Rng;
 
     // In production: use a stable key derived from machine ID + user key
@@ -130,7 +130,8 @@ fn encrypt_aes256gcm(data: &[u8]) -> Result<Vec<u8>> {
     let nonce_bytes: [u8; 12] = rand::thread_rng().gen();
     let nonce = Nonce::from_slice(&nonce_bytes);
 
-    let ciphertext = cipher.encrypt(nonce, data)
+    let ciphertext = cipher
+        .encrypt(nonce, data)
         .map_err(|e| anyhow::anyhow!("Encryption failed: {e}"))?;
 
     // Prepend nonce: [12 bytes nonce][ciphertext]
@@ -140,8 +141,8 @@ fn encrypt_aes256gcm(data: &[u8]) -> Result<Vec<u8>> {
 }
 
 fn decrypt_aes256gcm(data: &[u8]) -> Result<Vec<u8>> {
-    use aes_gcm::{Aes256Gcm, Key, KeyInit, Nonce};
     use aes_gcm::aead::Aead;
+    use aes_gcm::{Aes256Gcm, Key, KeyInit, Nonce};
 
     if data.len() < 12 {
         anyhow::bail!("Data too short for AES-GCM decryption");
@@ -151,12 +152,13 @@ fn decrypt_aes256gcm(data: &[u8]) -> Result<Vec<u8>> {
     let cipher = Aes256Gcm::new(key);
     let nonce = Nonce::from_slice(&data[..12]);
 
-    cipher.decrypt(nonce, &data[12..])
+    cipher
+        .decrypt(nonce, &data[12..])
         .map_err(|e| anyhow::anyhow!("Decryption failed: {e}"))
 }
 
 fn compute_sha256(data: &[u8]) -> String {
-    use sha2::{Sha256, Digest};
+    use sha2::{Digest, Sha256};
     let mut hasher = Sha256::new();
     hasher.update(data);
     format!("{:x}", hasher.finalize())

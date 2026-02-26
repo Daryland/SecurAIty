@@ -28,8 +28,7 @@ impl RulesEngine {
     pub fn load(rules_dir: &Path) -> Result<Self> {
         info!("Loading YARA rules from {:?}", rules_dir);
 
-        let mut compiler = yara::Compiler::new()
-            .context("Failed to create YARA compiler")?;
+        let mut compiler = yara::Compiler::new().context("Failed to create YARA compiler")?;
 
         let mut count = 0;
 
@@ -56,7 +55,9 @@ impl RulesEngine {
         Ok(Self { count })
     }
 
-    pub fn rule_count(&self) -> usize { self.count }
+    pub fn rule_count(&self) -> usize {
+        self.count
+    }
 
     /// Scan a byte slice (for in-memory samples, network payloads).
     pub fn scan_bytes(&self, data: &[u8]) -> Result<Vec<String>> {
@@ -71,7 +72,9 @@ impl RulesEngine {
 
     /// Scan a file on disk.
     pub fn scan_file(&self, path: &Path) -> Result<Vec<String>> {
-        if !path.exists() { return Ok(vec![]); }
+        if !path.exists() {
+            return Ok(vec![]);
+        }
 
         // Real: self.rules.scan_file(path, 30)?
         //   .into_iter().map(|r| r.identifier.to_string()).collect()

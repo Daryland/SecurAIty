@@ -62,7 +62,7 @@ pub enum ThreatClass {
     Malware,
     Ransomware,
     Rootkit,
-    Spyware,   // Pegasus et al.
+    Spyware, // Pegasus et al.
     Backdoor,
     Trojan,
     CryptoMiner,
@@ -76,9 +76,9 @@ pub enum ThreatAction {
     Ignore,
     Watch,
     Alert,
-    Block,     // Kill process + firewall rule
+    Block,      // Kill process + firewall rule
     Quarantine, // Move file to vault
-    Rollback,  // Restore from snapshot (ransomware)
+    Rollback,   // Restore from snapshot (ransomware)
 }
 
 // ── Detection Engine ──────────────────────────────────────────────────────────
@@ -109,8 +109,12 @@ impl DetectionEngine {
 
         // Load IOC database
         let ioc_db = ioc::IocDatabase::load()?;
-        info!("IOC database: {} IPs, {} domains, {} hashes",
-            ioc_db.ip_count(), ioc_db.domain_count(), ioc_db.hash_count());
+        info!(
+            "IOC database: {} IPs, {} domains, {} hashes",
+            ioc_db.ip_count(),
+            ioc_db.domain_count(),
+            ioc_db.hash_count()
+        );
 
         Ok(Self {
             ml,
@@ -120,8 +124,12 @@ impl DetectionEngine {
         })
     }
 
-    pub fn ml_ready(&self) -> bool { self.ml.is_some() }
-    pub fn rule_count(&self) -> usize { self.rules.rule_count() }
+    pub fn ml_ready(&self) -> bool {
+        self.ml.is_some()
+    }
+    pub fn rule_count(&self) -> usize {
+        self.rules.rule_count()
+    }
 
     /// Score a raw event and return a threat assessment.
     /// This is called on EVERY event — must complete in <5ms.
@@ -209,11 +217,17 @@ impl DetectionEngine {
     fn is_allowlisted(&self, event: &ThreatEvent) -> bool {
         // Check process allowlist
         if let Some(path) = &event.process_path {
-            let name = path.file_name()
+            let name = path
+                .file_name()
                 .and_then(|n| n.to_str())
                 .unwrap_or("")
                 .to_lowercase();
-            if self.cfg.process_allowlist.iter().any(|a| a.to_lowercase() == name) {
+            if self
+                .cfg
+                .process_allowlist
+                .iter()
+                .any(|a| a.to_lowercase() == name)
+            {
                 return true;
             }
         }
@@ -227,7 +241,12 @@ impl DetectionEngine {
 
         // Check network allowlist
         if let Some(dest) = &event.network_dest {
-            if self.cfg.network_allowlist.iter().any(|a| dest.contains(a.as_str())) {
+            if self
+                .cfg
+                .network_allowlist
+                .iter()
+                .any(|a| dest.contains(a.as_str()))
+            {
                 return true;
             }
         }
@@ -243,26 +262,26 @@ impl DetectionEngine {
 fn event_kind_base_score(kind: &EventKind) -> f32 {
     match kind {
         // Critical — should always alert
-        EventKind::ProcessHollowing       => 0.45,
-        EventKind::ProcessInjection       => 0.40,
-        EventKind::KernelModuleLoad       => 0.30,
-        EventKind::HookInstall            => 0.35,
-        EventKind::ShadowCopyDeletion     => 0.45,
-        EventKind::LdPreloadSet           => 0.40,
-        EventKind::MassFileEncryption     => 0.45,
-        EventKind::ProcHidingAttempt      => 0.45,
-        EventKind::ReflectiveDllLoad      => 0.40,
-        EventKind::C2Beacon               => 0.40,
-        EventKind::PrivilegeEscalation    => 0.30,
-        EventKind::PowerShellObfuscation  => 0.25,
-        EventKind::WmiPersistence         => 0.25,
-        EventKind::SuspiciousScript       => 0.15,
-        EventKind::ExecutableDropped      => 0.10,
-        EventKind::RegistryPersistence    => 0.15,
+        EventKind::ProcessHollowing => 0.45,
+        EventKind::ProcessInjection => 0.40,
+        EventKind::KernelModuleLoad => 0.30,
+        EventKind::HookInstall => 0.35,
+        EventKind::ShadowCopyDeletion => 0.45,
+        EventKind::LdPreloadSet => 0.40,
+        EventKind::MassFileEncryption => 0.45,
+        EventKind::ProcHidingAttempt => 0.45,
+        EventKind::ReflectiveDllLoad => 0.40,
+        EventKind::C2Beacon => 0.40,
+        EventKind::PrivilegeEscalation => 0.30,
+        EventKind::PowerShellObfuscation => 0.25,
+        EventKind::WmiPersistence => 0.25,
+        EventKind::SuspiciousScript => 0.15,
+        EventKind::ExecutableDropped => 0.10,
+        EventKind::RegistryPersistence => 0.15,
         EventKind::MemoryProtectionChange => 0.20,
-        EventKind::ShellSpawn             => 0.10,
-        EventKind::YaraMatch { .. }       => 0.20,
-        EventKind::SigmaMatch { .. }      => 0.15,
+        EventKind::ShellSpawn => 0.10,
+        EventKind::YaraMatch { .. } => 0.20,
+        EventKind::SigmaMatch { .. } => 0.15,
         _ => 0.0,
     }
 }
@@ -276,20 +295,34 @@ fn classify(
     // YARA rule name contains the threat class
     for rule in yara_matches {
         let r = rule.to_lowercase();
-        if r.contains("ransomware") || r.contains("ransom") { return ThreatClass::Ransomware; }
-        if r.contains("rootkit") { return ThreatClass::Rootkit; }
-        if r.contains("pegasus") || r.contains("spyware") { return ThreatClass::Spyware; }
-        if r.contains("backdoor") { return ThreatClass::Backdoor; }
-        if r.contains("miner") || r.contains("xmrig") { return ThreatClass::CryptoMiner; }
-        if r.contains("trojan") { return ThreatClass::Trojan; }
+        if r.contains("ransomware") || r.contains("ransom") {
+            return ThreatClass::Ransomware;
+        }
+        if r.contains("rootkit") {
+            return ThreatClass::Rootkit;
+        }
+        if r.contains("pegasus") || r.contains("spyware") {
+            return ThreatClass::Spyware;
+        }
+        if r.contains("backdoor") {
+            return ThreatClass::Backdoor;
+        }
+        if r.contains("miner") || r.contains("xmrig") {
+            return ThreatClass::CryptoMiner;
+        }
+        if r.contains("trojan") {
+            return ThreatClass::Trojan;
+        }
     }
 
     // Event kind classification
     match &event.kind {
         EventKind::MassFileEncryption | EventKind::ShadowCopyDeletion => ThreatClass::Ransomware,
         EventKind::ProcessInjection | EventKind::ProcessHollowing => ThreatClass::ProcessInjection,
-        EventKind::KernelModuleLoad | EventKind::HookInstall | EventKind::ProcHidingAttempt
-            | EventKind::LdPreloadSet => ThreatClass::Rootkit,
+        EventKind::KernelModuleLoad
+        | EventKind::HookInstall
+        | EventKind::ProcHidingAttempt
+        | EventKind::LdPreloadSet => ThreatClass::Rootkit,
         EventKind::C2Beacon => ThreatClass::Backdoor,
         _ => ThreatClass::Unknown,
     }

@@ -21,7 +21,10 @@ pub fn score(event: &ThreatEvent) -> HeuristicResult {
     let mut reasons = Vec::new();
 
     // ── HEURISTIC 1: Process injection sequence ───────────────────────────────
-    if matches!(event.kind, EventKind::ProcessInjection | EventKind::ProcessHollowing) {
+    if matches!(
+        event.kind,
+        EventKind::ProcessInjection | EventKind::ProcessHollowing
+    ) {
         total += 0.40;
         reasons.push("Process injection/hollowing detected".into());
     }
@@ -31,7 +34,9 @@ pub fn score(event: &ThreatEvent) -> HeuristicResult {
         if let Some(ref cmd) = event.cmdline {
             let lower = cmd.to_lowercase();
             // Web server spawning shell = likely RCE
-            let web_parents = ["nginx", "apache", "iis", "tomcat", "php", "node", "python", "ruby"];
+            let web_parents = [
+                "nginx", "apache", "iis", "tomcat", "php", "node", "python", "ruby",
+            ];
             if web_parents.iter().any(|p| lower.contains(p)) {
                 total += 0.35;
                 reasons.push("Shell spawned from web server process (RCE indicator)".into());
@@ -45,13 +50,25 @@ pub fn score(event: &ThreatEvent) -> HeuristicResult {
 
         // PowerShell obfuscation
         let ps_flags = [
-            ("-encodedcommand", 0.25, "PowerShell -EncodedCommand (obfuscation)"),
+            (
+                "-encodedcommand",
+                0.25,
+                "PowerShell -EncodedCommand (obfuscation)",
+            ),
             ("-nop -w hidden", 0.20, "PowerShell hidden window (evasion)"),
-            ("invoke-expression", 0.15, "Invoke-Expression (dynamic execution)"),
+            (
+                "invoke-expression",
+                0.15,
+                "Invoke-Expression (dynamic execution)",
+            ),
             ("downloadstring", 0.20, "DownloadString (download-execute)"),
             ("net.webclient", 0.15, "WebClient (network download)"),
             ("-bypass", 0.15, "ExecutionPolicy bypass"),
-            ("convertto-securestring", 0.10, "SecureString handling (credential theft)"),
+            (
+                "convertto-securestring",
+                0.10,
+                "SecureString handling (credential theft)",
+            ),
             ("mimikatz", 0.40, "Mimikatz string detected"),
             ("lsadump", 0.35, "LSA dump (credential theft)"),
             ("sekurlsa", 0.35, "Sekurlsa (Mimikatz module)"),
@@ -68,14 +85,30 @@ pub fn score(event: &ThreatEvent) -> HeuristicResult {
 
         // Living-off-the-land (LOL) binary abuse
         let lolbins = [
-            ("certutil.exe -decode", 0.25, "CertUtil decode (LOLBin payload extraction)"),
-            ("certutil.exe -urlcache", 0.25, "CertUtil URL cache (file download)"),
+            (
+                "certutil.exe -decode",
+                0.25,
+                "CertUtil decode (LOLBin payload extraction)",
+            ),
+            (
+                "certutil.exe -urlcache",
+                0.25,
+                "CertUtil URL cache (file download)",
+            ),
             ("mshta.exe http", 0.30, "MSHTA remote execution"),
             ("regsvr32.exe /s /n /u /i:http", 0.30, "Regsvr32 squiblydoo"),
             ("rundll32.exe javascript:", 0.30, "Rundll32 JS execution"),
             ("wmic process call create", 0.25, "WMIC process creation"),
-            ("cmd.exe /c echo", 0.10, "Cmd.exe echo (possible command execution)"),
-            ("bitsadmin /transfer", 0.20, "BITSAdmin file transfer (LOLBin)"),
+            (
+                "cmd.exe /c echo",
+                0.10,
+                "Cmd.exe echo (possible command execution)",
+            ),
+            (
+                "bitsadmin /transfer",
+                0.20,
+                "BITSAdmin file transfer (LOLBin)",
+            ),
         ];
 
         for (pattern, delta, reason) in &lolbins {
@@ -89,7 +122,10 @@ pub fn score(event: &ThreatEvent) -> HeuristicResult {
         let arg_entropy = shannon_entropy(lower.as_bytes());
         if arg_entropy > 0.75 && cmd.len() > 200 {
             total += 0.15;
-            reasons.push(format!("High entropy command line ({:.2}) suggests encoding", arg_entropy));
+            reasons.push(format!(
+                "High entropy command line ({:.2}) suggests encoding",
+                arg_entropy
+            ));
         }
 
         // Double extension (e.g., document.pdf.exe)
@@ -106,7 +142,11 @@ pub fn score(event: &ThreatEvent) -> HeuristicResult {
         let suspicious_paths = [
             ("\\temp\\", 0.10, "Executable in TEMP directory"),
             ("/tmp/", 0.10, "Executable in /tmp"),
-            ("\\appdata\\roaming\\", 0.10, "Executable in AppData\\Roaming"),
+            (
+                "\\appdata\\roaming\\",
+                0.10,
+                "Executable in AppData\\Roaming",
+            ),
             ("\\downloads\\", 0.10, "Executable in Downloads folder"),
             ("\\users\\public\\", 0.15, "Executable in Public folder"),
             ("/dev/shm/", 0.20, "Executable in /dev/shm (memory-backed)"),
@@ -139,7 +179,10 @@ pub fn score(event: &ThreatEvent) -> HeuristicResult {
     }
 
     // ── HEURISTIC 6: Kernel tampering ────────────────────────────────────────
-    if matches!(event.kind, EventKind::KernelModuleLoad | EventKind::HookInstall) {
+    if matches!(
+        event.kind,
+        EventKind::KernelModuleLoad | EventKind::HookInstall
+    ) {
         total += 0.30;
         reasons.push("Kernel modification attempt".into());
     }
@@ -179,19 +222,29 @@ pub fn score(event: &ThreatEvent) -> HeuristicResult {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 fn shannon_entropy(data: &[u8]) -> f32 {
-    if data.is_empty() { return 0.0; }
+    if data.is_empty() {
+        return 0.0;
+    }
     let mut freq = [0u32; 256];
-    for &b in data { freq[b as usize] += 1; }
+    for &b in data {
+        freq[b as usize] += 1;
+    }
     let n = data.len() as f32;
-    let e: f32 = freq.iter()
+    let e: f32 = freq
+        .iter()
         .filter(|&&c| c > 0)
-        .map(|&c| { let p = c as f32 / n; -p * p.log2() })
+        .map(|&c| {
+            let p = c as f32 / n;
+            -p * p.log2()
+        })
         .sum();
     e / 8.0
 }
 
 fn has_double_extension(path: &str) -> bool {
-    let doc_exts = [".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".jpg", ".png", ".txt"];
+    let doc_exts = [
+        ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".jpg", ".png", ".txt",
+    ];
     let exe_exts = [".exe", ".com", ".bat", ".ps1", ".vbs", ".js", ".sh"];
     let lower = path.to_lowercase();
     for doc in &doc_exts {

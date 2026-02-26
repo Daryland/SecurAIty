@@ -106,8 +106,8 @@ async fn monitor_processes_esf(tx: Sender<ThreatEvent>) {
         ("Safari", "/bin/sh"),
         ("Calendar", "/bin/sh"),
         ("com.apple.message.compose", "/bin/bash"), // iMessage zero-click
-        ("imagent", "/bin/sh"),    // Pegasus iMessage exploit
-        ("MobileSMS", "/bin/sh"),  // SMS processing
+        ("imagent", "/bin/sh"),                     // Pegasus iMessage exploit
+        ("MobileSMS", "/bin/sh"),                   // SMS processing
         ("IMDPersistenceAgent", "/bin/sh"),
     ];
 
@@ -123,12 +123,12 @@ async fn monitor_processes_esf(tx: Sender<ThreatEvent>) {
 async fn monitor_files_esf(tx: Sender<ThreatEvent>) {
     // Watch these macOS-specific persistence locations:
     let persistence_paths = [
-        "$HOME/Library/LaunchAgents/",         // User launch agents
-        "/Library/LaunchAgents/",              // System launch agents
-        "/Library/LaunchDaemons/",             // System daemons
+        "$HOME/Library/LaunchAgents/", // User launch agents
+        "/Library/LaunchAgents/",      // System launch agents
+        "/Library/LaunchDaemons/",     // System daemons
         "/Library/StartupItems/",
-        "$HOME/Library/Application Support/",  // App data (Pegasus stores here)
-        "/etc/periodic/",                       // Cron-like
+        "$HOME/Library/Application Support/", // App data (Pegasus stores here)
+        "/etc/periodic/",                     // Cron-like
         "/private/etc/cron.d/",
         "$HOME/.bash_profile",
         "$HOME/.zshrc",
@@ -186,8 +186,10 @@ async fn detect_pegasus_indicators(tx: Sender<ThreatEvent>) {
             for entry in entries.flatten() {
                 let name = entry.file_name().to_string_lossy().to_string();
                 // Repeated crashes in these processes = potential exploit chain
-                if name.contains("imagent") || name.contains("MobileSMS")
-                    || name.contains("IMDPersistenceAgent") || name.contains("CommCenter")
+                if name.contains("imagent")
+                    || name.contains("MobileSMS")
+                    || name.contains("IMDPersistenceAgent")
+                    || name.contains("CommCenter")
                 {
                     warn!("Suspicious crash log detected: {name}");
                     // Count occurrences in last 24h — more than 3 = alert
@@ -202,7 +204,7 @@ async fn detect_pegasus_indicators(tx: Sender<ThreatEvent>) {
         "Library/PersonalAccountData",
         "Library/Caches/.jbd",
         ".tmp.dat",
-        "frida-agent",  // Pegasus uses Frida-based hooking
+        "frida-agent", // Pegasus uses Frida-based hooking
     ];
 
     // ── INDICATOR 3: Unusual process ancestry chains ──────────────────────────
@@ -243,13 +245,12 @@ async fn start_openbsm_fallback(tx: Sender<ThreatEvent>, cfg: AgentConfig) -> Re
 pub async fn scan_launch_agents(tx: &Sender<ThreatEvent>) -> Result<()> {
     use std::fs;
 
-    let dirs = [
-        "/Library/LaunchDaemons",
-        "/Library/LaunchAgents",
-    ];
+    let dirs = ["/Library/LaunchDaemons", "/Library/LaunchAgents"];
 
     for dir in &dirs {
-        let Ok(entries) = fs::read_dir(dir) else { continue };
+        let Ok(entries) = fs::read_dir(dir) else {
+            continue;
+        };
         for entry in entries.flatten() {
             let path = entry.path();
             if path.extension().map_or(false, |e| e == "plist") {
@@ -262,7 +263,10 @@ pub async fn scan_launch_agents(tx: &Sender<ThreatEvent>) -> Result<()> {
                 let age = modified.elapsed().unwrap_or_default();
 
                 if age < std::time::Duration::from_secs(86400) {
-                    warn!("New launch agent detected: {path:?} (age: {}s)", age.as_secs());
+                    warn!(
+                        "New launch agent detected: {path:?} (age: {}s)",
+                        age.as_secs()
+                    );
                     let mut evt = ThreatEvent::new(EventKind::RegistryPersistence); // Reuse for launchd
                     evt.path = Some(path);
                     evt.metadata = serde_json::json!({ "age_seconds": age.as_secs() });
@@ -283,7 +287,8 @@ fn get_macos_version() -> (u32, u32) {
         .output()
     {
         let version = String::from_utf8_lossy(&output.stdout);
-        let parts: Vec<u32> = version.trim()
+        let parts: Vec<u32> = version
+            .trim()
             .split('.')
             .filter_map(|s| s.parse().ok())
             .collect();

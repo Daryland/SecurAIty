@@ -12,7 +12,7 @@
 //!   5. Alert user with list of restored files
 
 use anyhow::Result;
-use tracing::{info, warn, error};
+use tracing::{error, info, warn};
 
 use crate::config::AgentConfig;
 use crate::monitor::ThreatEvent;
@@ -99,7 +99,8 @@ async fn rollback_macos(event: &ThreatEvent) -> Result<()> {
 
     // Get most recent snapshot before encryption started
     // snapshot names format: com.apple.TimeMachine.2024-01-15-120000
-    let snapshots: Vec<&str> = snap_output.lines()
+    let snapshots: Vec<&str> = snap_output
+        .lines()
         .filter(|l| l.contains("com.apple.TimeMachine"))
         .collect();
 
@@ -109,7 +110,12 @@ async fn rollback_macos(event: &ThreatEvent) -> Result<()> {
         // Mount snapshot for file-by-file restoration
         // fs_snapshot mount /dev/disk1s1 <snapshot> /mnt/snapshot
         tokio::process::Command::new("fs_snapshot")
-            .args(["mount", "/dev/disk1s1", snapshot.trim(), "/Volumes/SnapshotRestore"])
+            .args([
+                "mount",
+                "/dev/disk1s1",
+                snapshot.trim(),
+                "/Volumes/SnapshotRestore",
+            ])
             .output()
             .await?;
 
@@ -136,9 +142,7 @@ async fn rollback_linux(event: &ThreatEvent) -> Result<()> {
     }
 
     // Try LVM snapshots
-    let lvm = tokio::process::Command::new("lvs")
-        .output()
-        .await;
+    let lvm = tokio::process::Command::new("lvs").output().await;
 
     if let Ok(output) = lvm {
         if output.status.success() {
