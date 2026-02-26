@@ -72,7 +72,7 @@
         "bundleMediaFramework": false
       }
     },
-    "category": "System",
+    "category": "Utility",
     "publisher": "SecurAIty",
     "copyright": "Copyright 2026 SecurAIty — MIT License",
     "shortDescription": "AI-powered endpoint detection and response",
