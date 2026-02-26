@@ -428,13 +428,86 @@ pub async fn check_url(url: String) -> Result<UrlCheckResult, String> {
     })
 }
 
+/// Check for updates and notify the UI — does NOT auto-install.
+/// The user sees a banner and clicks "Install" to trigger install_update.
 pub async fn check_for_updates(app: AppHandle) -> anyhow::Result<()> {
+    use tauri::Emitter;
     use tauri_plugin_updater::UpdaterExt;
+
     let updater = app.updater()?;
     if let Some(update) = updater.check().await? {
-        tracing::info!("Update available: {}", update.version);
-        update.download_and_install(|_, _| {}, || {}).await?;
+        let version = update.version.clone();
+        let body = update.body.clone().unwrap_or_default();
+        tracing::info!("Update available: v{version}");
+
+        // Notify the UI — user decides whether to install
+        let _ = app.emit(
+            "securaity://update-available",
+            serde_json::json!({ "version": version, "body": body }),
+        );
     }
+    Ok(())
+}
+
+/// Called when the user clicks "Install" in the update banner.
+/// Re-checks for the update and downloads + installs it with progress events.
+#[tauri::command]
+pub async fn install_update(app: AppHandle) -> Result<(), String> {
+    use tauri::Emitter;
+    use tauri_plugin_updater::UpdaterExt;
+
+    let updater = app.updater().map_err(|e| e.to_string())?;
+    let update = updater
+        .check()
+        .await
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| "No update available".to_string())?;
+
+    tracing::info!("Installing update v{}", update.version);
+
+    let app_progress = app.clone();
+    let app_done = app.clone();
+
+    let mut downloaded: u64 = 0;
+    update
+        .download_and_install(
+            move |chunk_size, total| {
+                downloaded += chunk_size as u64;
+                if let Some(total_bytes) = total {
+                    let pct = (downloaded as f64 / total_bytes as f64 * 100.0).min(100.0) as u8;
+                    let _ = app_progress.emit("securaity://update-progress", pct);
+                }
+            },
+            move || {
+                let _ = app_done.emit("securaity://update-done", ());
+            },
+        )
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Move a downloaded file to the quarantine vault.
+#[tauri::command]
+pub async fn quarantine_download(path: String) -> Result<(), String> {
+    let src = std::path::PathBuf::from(&path);
+    let filename = src
+        .file_name()
+        .ok_or("Invalid path")?
+        .to_string_lossy()
+        .to_string();
+    let vault = get_quarantine_dir();
+    std::fs::create_dir_all(&vault).map_err(|e| e.to_string())?;
+    let dest = vault.join(&filename);
+    std::fs::rename(&src, &dest).map_err(|e| e.to_string())?;
+    tracing::info!("Quarantined download: {path} → {}", dest.display());
+    Ok(())
+}
+
+/// Delete a downloaded file the user chose to remove.
+#[tauri::command]
+pub async fn delete_download(path: String) -> Result<(), String> {
+    std::fs::remove_file(&path).map_err(|e| e.to_string())?;
+    tracing::info!("Deleted download: {path}");
     Ok(())
 }
 

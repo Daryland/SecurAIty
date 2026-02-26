@@ -1,6 +1,7 @@
 mod agent;
 mod commands;
 mod tray;
+mod watcher;
 
 use tauri::{Manager, RunEvent};
 use tracing::info;
@@ -34,6 +35,9 @@ pub fn run() {
                 agent::start_agent(app_handle).await;
             });
 
+            // ── Watch Downloads folder for risky files ──────────────────
+            watcher::start_download_watcher(app.handle().clone());
+
             // ── Auto-updater check ──────────────────────────────────────
             let app_handle2 = app.handle().clone();
             tauri::async_runtime::spawn(async move {
@@ -66,6 +70,9 @@ pub fn run() {
             commands::kill_process,
             commands::get_threat_map,
             commands::check_url,
+            commands::install_update,
+            commands::quarantine_download,
+            commands::delete_download,
         ])
         .build(tauri::generate_context!())
         .expect("Error building SecurAIty application")

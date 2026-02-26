@@ -1,7 +1,7 @@
 // SecurAIty — Main React Application
 // Tauri desktop app: tray icon + dashboard
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import Dashboard from './components/Dashboard';
@@ -11,6 +11,15 @@ import Settings from './components/Settings';
 import ThreatIntel from './components/ThreatIntel';
 export type Severity = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
 export type Tab = 'dashboard' | 'alerts' | 'scan' | 'intel' | 'settings';
+
+interface UpdateInfo { version: string; body: string }
+interface DownloadAlert { path: string; filename: string; ext: string; size_bytes: number }
+
+function formatBytes(n: number) {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
 
 export interface Alert {
   id: string;
@@ -54,16 +63,50 @@ export default function App() {
   const [stats, setStats] = useState<AgentStats | null>(null);
   const [connected, setConnected] = useState(false);
 
+  // Update banner state
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [updateProgress, setUpdateProgress] = useState<number | null>(null);
+  const [updateDone, setUpdateDone] = useState(false);
+
+  // Download alert queue (show one at a time)
+  const [downloadQueue, setDownloadQueue] = useState<DownloadAlert[]>([]);
+  const downloadAlert = downloadQueue[0] ?? null;
+  const dismissDownloadAlert = () => setDownloadQueue(q => q.slice(1));
+
   // Connect to agent on mount
   useEffect(() => {
     connectAgent();
 
-    // Listen for real-time alerts pushed from agent
-    const unlisten = listen<Alert>('securaity://alert', (event) => {
+    const unlistenAlert = listen<Alert>('securaity://alert', (event) => {
       setAlerts(prev => [event.payload, ...prev].slice(0, 500));
     });
 
-    return () => { unlisten.then(f => f()); };
+    const unlistenUpdate = listen<UpdateInfo>('securaity://update-available', (event) => {
+      setUpdateInfo(event.payload);
+      setUpdateDone(false);
+      setUpdateProgress(null);
+    });
+
+    const unlistenProgress = listen<number>('securaity://update-progress', (event) => {
+      setUpdateProgress(event.payload);
+    });
+
+    const unlistenDone = listen<void>('securaity://update-done', () => {
+      setUpdateDone(true);
+      setUpdateProgress(null);
+    });
+
+    const unlistenDownload = listen<DownloadAlert>('securaity://download-alert', (event) => {
+      setDownloadQueue(q => [...q, event.payload]);
+    });
+
+    return () => {
+      unlistenAlert.then(f => f());
+      unlistenUpdate.then(f => f());
+      unlistenProgress.then(f => f());
+      unlistenDone.then(f => f());
+      unlistenDownload.then(f => f());
+    };
   }, []);
 
   const connectAgent = async () => {
@@ -135,6 +178,27 @@ export default function App() {
             </div>
           )}
 
+          {/* Update available banner */}
+          {updateInfo && (
+            <div className="flex items-center gap-2 text-xs bg-yellow-900/50 border border-yellow-600/70 px-3 py-1 rounded">
+              <span className="text-yellow-300">
+                {updateDone
+                  ? 'Restart to apply update'
+                  : updateProgress !== null
+                  ? `Downloading... ${updateProgress}%`
+                  : `v${updateInfo.version} available`}
+              </span>
+              {!updateDone && updateProgress === null && (
+                <button
+                  onClick={() => invoke('install_update').catch(console.error)}
+                  className="bg-yellow-600 hover:bg-yellow-500 text-white px-2 py-0.5 rounded transition-colors"
+                >
+                  Install
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Critical alert count */}
           {criticalCount > 0 && (
             <div className="bg-red-600 text-white text-xs px-2 py-1 rounded-full font-bold animate-pulse">
@@ -180,6 +244,73 @@ export default function App() {
         {tab === 'intel' && <ThreatIntel />}
         {tab === 'settings' && <Settings />}
       </main>
+
+      {/* Download alert modal — full-screen overlay */}
+      {downloadAlert && (
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center">
+          <div className="bg-gray-900 border border-orange-600 rounded-lg p-6 w-[480px] shadow-2xl space-y-4">
+            {/* Header */}
+            <div className="flex items-start gap-3">
+              <div className="text-3xl text-orange-400 leading-none mt-0.5">&#9888;</div>
+              <div>
+                <div className="text-white font-semibold text-base">Dangerous Download Detected</div>
+                <div className="text-xs text-gray-400 mt-0.5">
+                  SecurAIty intercepted this file — choose how to handle it
+                </div>
+              </div>
+            </div>
+
+            {/* File info */}
+            <div className="bg-gray-800 rounded p-3 font-mono space-y-1">
+              <div className="text-gray-100 text-sm truncate">{downloadAlert.filename}</div>
+              <div className="text-gray-500 text-xs truncate">{downloadAlert.path}</div>
+              <div className="text-gray-500 text-xs">
+                <span className="text-orange-400 font-semibold">.{downloadAlert.ext.toUpperCase()}</span>
+                {' · '}{formatBytes(downloadAlert.size_bytes)}
+              </div>
+            </div>
+
+            <p className="text-sm text-orange-200/80">
+              This file type can execute arbitrary code on your system.
+            </p>
+
+            {/* Actions */}
+            <div className="flex gap-2 pt-1">
+              <button
+                onClick={() => {
+                  invoke('quarantine_download', { path: downloadAlert.path }).catch(console.error);
+                  dismissDownloadAlert();
+                }}
+                className="flex-1 bg-orange-700 hover:bg-orange-600 text-white text-sm py-2 rounded transition-colors font-medium"
+              >
+                Quarantine
+              </button>
+              <button
+                onClick={() => {
+                  invoke('delete_download', { path: downloadAlert.path }).catch(console.error);
+                  dismissDownloadAlert();
+                }}
+                className="flex-1 bg-red-800 hover:bg-red-700 text-white text-sm py-2 rounded transition-colors font-medium"
+              >
+                Delete
+              </button>
+              <button
+                onClick={dismissDownloadAlert}
+                className="flex-1 bg-gray-700 hover:bg-gray-600 text-gray-200 text-sm py-2 rounded transition-colors font-medium"
+              >
+                Allow
+              </button>
+            </div>
+
+            {/* Queue indicator */}
+            {downloadQueue.length > 1 && (
+              <div className="text-center text-xs text-gray-500">
+                {downloadQueue.length - 1} more alert{downloadQueue.length > 2 ? 's' : ''} pending
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
