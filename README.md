@@ -11,6 +11,18 @@
 
 ---
 
+## Build Status
+
+| Platform | UI Build | Installer | Agent (daemon) |
+| -------- | -------- | --------- | -------------- |
+| **Windows 10/11 x64** | ✅ Compiles | ✅ `.exe` + `.msi` via NSIS/WiX | 🔧 Scaffolded — ETW hooks pending runtime |
+| **macOS 12+ (Intel / ARM)** | 🔧 Architecture complete | 🔧 `.dmg` pending macOS build env | 🔧 ESF hooks pending notarisation |
+| **Linux x64** | 🔧 Architecture complete | 🔧 `.deb` + `.AppImage` pending Linux build env | 🔧 eBPF hooks pending kernel headers |
+
+> The desktop UI runs fully in **demo mode** when no agent daemon is present — live stats, alert feed, scan panel, and settings all work out of the box.
+
+---
+
 ## Download
 
 Pre-built installers are published automatically on every release via GitHub Actions.
@@ -206,7 +218,8 @@ SecurAIty/
 │   │   ├── build.rs
 │   │   ├── tauri.conf.json       # Bundle config (NSIS/WiX/DMG/deb, auto-updater)
 │   │   └── src/
-│   │       ├── main.rs           # Tauri builder: plugins, tray, update checker
+│   │       ├── main.rs           # Binary entry point — calls lib::run()
+│   │       ├── lib.rs            # Tauri app builder: plugins, tray, update checker
 │   │       ├── commands.rs       # All Tauri IPC commands (stats, alerts, scan, quarantine)
 │   │       ├── agent.rs          # Agent integration: service IPC or sidecar + demo loop
 │   │       └── tray.rs           # System tray menu + window toggle
