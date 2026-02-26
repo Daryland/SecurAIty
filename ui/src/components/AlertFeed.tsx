@@ -23,13 +23,13 @@ export default function AlertFeed({ alerts, severityColors, onRefresh }: Props) 
     });
   }, [alerts, filter, search]);
 
-  const handleQuarantine = async (alert: Alert) => {
-    if (!alert.path) return;
+  const handleQuarantine = async (a: Alert) => {
+    if (!a.path) return;
     try {
-      await invoke('quarantine_file', { path: alert.path });
-      alert('File quarantined: ' + alert.path);
+      await invoke('quarantine_file', { path: a.path });
+      window.alert('File quarantined: ' + a.path);
     } catch (e) {
-      alert('Quarantine failed: ' + e);
+      window.alert('Quarantine failed: ' + e);
     }
   };
 
@@ -145,7 +145,7 @@ export default function AlertFeed({ alerts, severityColors, onRefresh }: Props) 
             {selected.pid && <Field label="PID" value={selected.pid} mono />}
             {selected.process && <Field label="Process" value={selected.process} mono />}
             {selected.path && <Field label="Path" value={selected.path} mono />}
-            {selected.network_dest && <Field label="Dest" value={(selected as any).network_dest} mono />}
+            {selected.network_dest && <Field label="Dest" value={selected.network_dest} mono />}
             {selected.yara_matches.length > 0 && (
               <Field label="YARA Matches" value={selected.yara_matches.join('\n')} mono />
             )}

@@ -8,8 +8,6 @@ import Dashboard from './components/Dashboard';
 import AlertFeed from './components/AlertFeed';
 import ScanPanel from './components/ScanPanel';
 import Settings from './components/Settings';
-import ThreatMap from './components/ThreatMap';
-
 export type Severity = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
 export type Tab = 'dashboard' | 'alerts' | 'scan' | 'settings';
 
@@ -23,6 +21,7 @@ export interface Alert {
   pid?: number;
   process?: string;
   path?: string;
+  network_dest?: string;
   action_taken: string;
   hostname: string;
   username?: string;
