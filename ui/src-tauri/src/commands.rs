@@ -347,6 +347,87 @@ pub async fn get_threat_map() -> Result<serde_json::Value, String> {
     }))
 }
 
+// ── Threat Intelligence ───────────────────────────────────────────────────────
+
+#[derive(Debug, Clone, Serialize)]
+pub struct BlacklistStatus {
+    pub name: String,
+    pub listed: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct UrlCheckResult {
+    pub url: String,
+    /// "malicious" | "unknown" | "clean"
+    pub verdict: String,
+    /// e.g. "malware_download" | "botnet_cc"
+    pub threat: Option<String>,
+    /// "online" | "offline"
+    pub url_status: Option<String>,
+    pub urlhaus_reference: Option<String>,
+    pub date_added: Option<String>,
+    pub blacklists: Vec<BlacklistStatus>,
+    pub sources_checked: Vec<String>,
+}
+
+#[tauri::command]
+pub async fn check_url(url: String) -> Result<UrlCheckResult, String> {
+    let url = url.trim().to_string();
+    if url.is_empty() {
+        return Err("URL cannot be empty".into());
+    }
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    // URLhaus API — free, no key required
+    let resp = client
+        .post("https://urlhaus-api.abuse.ch/v1/url/")
+        .form(&[("url", &url)])
+        .send()
+        .await
+        .map_err(|e| format!("Network error: {e}"))?;
+
+    let json: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
+
+    let query_status = json["query_status"].as_str().unwrap_or("unknown");
+
+    let mut blacklists = vec![];
+    if let Some(bl) = json["blacklists"].as_object() {
+        for (name, val) in bl {
+            blacklists.push(BlacklistStatus {
+                name: name.clone(),
+                listed: val.as_str().map(|s| s != "not listed").unwrap_or(false),
+            });
+        }
+    }
+
+    let verdict = match query_status {
+        "is_url" => {
+            // URL is in the URLhaus database — definitely malicious
+            "malicious"
+        }
+        "no_results" => {
+            // Not in URLhaus — not definitively clean, just unknown to this DB
+            "unknown"
+        }
+        _ => "unknown",
+    };
+
+    Ok(UrlCheckResult {
+        url,
+        verdict: verdict.into(),
+        threat: json["threat"].as_str().map(|s| s.to_string()),
+        url_status: json["url_status"].as_str().map(|s| s.to_string()),
+        urlhaus_reference: json["urlhaus_reference"].as_str().map(|s| s.to_string()),
+        date_added: json["date_added"].as_str().map(|s| s.to_string()),
+        blacklists,
+        sources_checked: vec!["URLhaus (abuse.ch)".into()],
+    })
+}
+
 pub async fn check_for_updates(app: AppHandle) -> anyhow::Result<()> {
     use tauri_plugin_updater::UpdaterExt;
     let updater = app.updater()?;

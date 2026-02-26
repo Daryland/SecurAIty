@@ -65,6 +65,7 @@ pub fn run() {
             commands::delete_quarantined,
             commands::kill_process,
             commands::get_threat_map,
+            commands::check_url,
         ])
         .build(tauri::generate_context!())
         .expect("Error building SecurAIty application")

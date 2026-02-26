@@ -8,8 +8,9 @@ import Dashboard from './components/Dashboard';
 import AlertFeed from './components/AlertFeed';
 import ScanPanel from './components/ScanPanel';
 import Settings from './components/Settings';
+import ThreatIntel from './components/ThreatIntel';
 export type Severity = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
-export type Tab = 'dashboard' | 'alerts' | 'scan' | 'settings';
+export type Tab = 'dashboard' | 'alerts' | 'scan' | 'intel' | 'settings';
 
 export interface Alert {
   id: string;
@@ -145,7 +146,7 @@ export default function App() {
 
       {/* Navigation */}
       <nav className="bg-gray-900 border-b border-gray-800 flex">
-        {(['dashboard', 'alerts', 'scan', 'settings'] as Tab[]).map(t => (
+        {(['dashboard', 'alerts', 'scan', 'intel', 'settings'] as Tab[]).map(t => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -176,6 +177,7 @@ export default function App() {
           />
         )}
         {tab === 'scan' && <ScanPanel />}
+        {tab === 'intel' && <ThreatIntel />}
         {tab === 'settings' && <Settings />}
       </main>
     </div>
