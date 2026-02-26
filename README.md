@@ -25,16 +25,18 @@
 
 ## Download
 
-Pre-built installers are published automatically on every release via GitHub Actions.
+> **No release has been published yet.** Once a version tag is pushed (see [Release a New Version](#release-a-new-version) below), GitHub Actions will automatically build and publish installers for all platforms.
 
-| Platform | Download |
-| -------- | -------- |
-| **Windows 10/11 (x64)** | [SecurAIty_\*_x64-setup.exe](https://github.com/Daryland/SecurAIty/releases/latest) — NSIS installer (recommended) |
-| **Windows 10/11 (x64)** | [SecurAIty_\*_x64_en-US.msi](https://github.com/Daryland/SecurAIty/releases/latest) — MSI for enterprise/GPO |
-| **macOS 12+ (Intel)** | [SecurAIty_\*_x64.dmg](https://github.com/Daryland/SecurAIty/releases/latest) — Drag to Applications |
-| **macOS 12+ (Apple Silicon)** | [SecurAIty_\*_aarch64.dmg](https://github.com/Daryland/SecurAIty/releases/latest) — Drag to Applications |
-| **Ubuntu / Debian (x64)** | [securaity_\*_amd64.deb](https://github.com/Daryland/SecurAIty/releases/latest) — `sudo dpkg -i` |
-| **Linux (x64)** | [securaity_\*_amd64.AppImage](https://github.com/Daryland/SecurAIty/releases/latest) — Portable, no install needed |
+When v1.0.0 is released, installers will be available at [github.com/Daryland/SecurAIty/releases](https://github.com/Daryland/SecurAIty/releases):
+
+| Platform | Installer |
+| -------- | --------- |
+| **Windows 10/11 (x64)** | `SecurAIty_*_x64-setup.exe` — NSIS installer (recommended) |
+| **Windows 10/11 (x64)** | `SecurAIty_*_x64_en-US.msi` — MSI for enterprise/GPO |
+| **macOS 12+ (Intel)** | `SecurAIty_*_x64.dmg` — Drag to Applications |
+| **macOS 12+ (Apple Silicon)** | `SecurAIty_*_aarch64.dmg` — Drag to Applications |
+| **Ubuntu / Debian (x64)** | `securaity_*_amd64.deb` — `sudo dpkg -i` |
+| **Linux (x64)** | `securaity_*_amd64.AppImage` — Portable, no install needed |
 
 > After installing, SecurAIty launches a **tray icon** and starts protecting immediately.
 > Open the dashboard any time by clicking the tray icon → **Open Dashboard**.

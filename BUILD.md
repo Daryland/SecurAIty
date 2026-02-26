@@ -3,7 +3,7 @@
 ## Prerequisites
 
 ### All platforms
-- [Rust](https://rustup.rs/) stable (1.75+)
+- [Rust](https://rustup.rs/) stable (1.75+) - winget install Rustlang.Rustup
 - [Node.js](https://nodejs.org/) 20 LTS
 - [Git](https://git-scm.com/)
 
